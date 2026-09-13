@@ -1,0 +1,12 @@
+-- AlterTable
+ALTER TABLE `appointment` ADD COLUMN `appointmentDate` VARCHAR(191) NULL,
+    ADD COLUMN `appointmentTime` VARCHAR(191) NULL,
+    ADD COLUMN `isCustomTime` BOOLEAN NOT NULL DEFAULT false,
+    MODIFY `scheduleId` INTEGER NULL,
+    MODIFY `status` VARCHAR(191) NOT NULL DEFAULT 'PENDING';
+
+-- AlterTable
+ALTER TABLE `notification` ADD COLUMN `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3);
+
+-- AlterTable
+ALTER TABLE `schedule` MODIFY `status` VARCHAR(191) NOT NULL DEFAULT 'AVAILABLE';

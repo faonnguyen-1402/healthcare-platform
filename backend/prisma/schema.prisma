@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  fullName  String
+  email     String   @unique
+  password  String
+  phone     String?
+  role      String
+  createdAt DateTime @default(now())
+}
+
+model Doctor {
+  id          Int     @id @default(autoincrement())
+  userId      Int
+  specialty   String
+  hospital    String
+  experience  Int
+  description String?
+  rating      Float   @default(0)
+}
+
+model Schedule {
+  id       Int    @id @default(autoincrement())
+  doctorId Int
+  date     String
+  time     String
+  status   String @default("AVAILABLE")
+}
+
+model Appointment {
+  id              Int      @id @default(autoincrement())
+  patientId       Int
+  doctorId        Int
+  scheduleId      Int?
+  appointmentDate String?
+  appointmentTime String?
+  reason          String?
+  status          String   @default("PENDING")
+  isCustomTime    Boolean  @default(false)
+  createdAt       DateTime @default(now())
+}
+
+model MedicalRecord {
+  id            Int      @id @default(autoincrement())
+  appointmentId Int      @unique
+  patientId     Int
+  doctorId      Int
+  symptoms      String?
+  diagnosis     String
+  note          String?
+  createdAt     DateTime @default(now())
+}
+
+model Prescription {
+  id              Int      @id @default(autoincrement())
+  medicalRecordId Int
+  medicine        String
+  dosage          String
+  instruction     String
+  createdAt       DateTime @default(now())
+}
+
+model Review {
+  id            Int      @id @default(autoincrement())
+  appointmentId Int      @unique
+  rating        Int
+  comment       String?
+  createdAt     DateTime @default(now())
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
