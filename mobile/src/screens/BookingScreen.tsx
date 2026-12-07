@@ -11,18 +11,22 @@ import {
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
-
 import { LinearGradient } from 'expo-linear-gradient';
 
 import API from '../services/api';
-
 import { getUser } from '../storage/authStorage';
 
 import PatientLayout from '../components/PatientLayout';
 
+import { useAppTheme, ThemeColors } from '../theme/ThemeContext';
+
 type BookingMode = 'SCHEDULE' | 'CUSTOM';
 
 export default function BookingScreen({ route, navigation }: any) {
+  const { colors } = useAppTheme();
+
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const doctor = route?.params?.doctor;
 
   const [schedules, setSchedules] = useState<any[]>([]);
@@ -32,15 +36,10 @@ export default function BookingScreen({ route, navigation }: any) {
   const [bookingMode, setBookingMode] = useState<BookingMode>('SCHEDULE');
 
   const [customDate, setCustomDate] = useState('');
-
   const [customTime, setCustomTime] = useState('');
-
   const [reason, setReason] = useState('');
-
   const [loading, setLoading] = useState(true);
-
   const [booking, setBooking] = useState(false);
-
   const [error, setError] = useState('');
 
   const loadSchedules = async () => {
@@ -50,7 +49,6 @@ export default function BookingScreen({ route, navigation }: any) {
 
       if (!doctor?.id) {
         setError('Không tìm thấy thông tin bác sĩ.');
-
         return;
       }
 
@@ -73,9 +71,7 @@ export default function BookingScreen({ route, navigation }: any) {
     loadSchedules();
   }, []);
 
-  /*
-   * Nhóm lịch theo ngày
-   */
+  // Nhóm lịch theo ngày
 
   const schedulesByDate = useMemo(() => {
     const groups: Record<string, any[]> = {};
@@ -99,6 +95,8 @@ export default function BookingScreen({ route, navigation }: any) {
     (item) => item.status === 'BOOKED',
   ).length;
 
+  // Xác nhận đặt lịch
+
   const confirmBooking = async () => {
     const user = await getUser();
 
@@ -106,7 +104,6 @@ export default function BookingScreen({ route, navigation }: any) {
       Alert.alert('Thông báo', 'Bạn cần đăng nhập lại.');
 
       navigation.replace('Login');
-
       return;
     }
 
@@ -147,23 +144,16 @@ export default function BookingScreen({ route, navigation }: any) {
       if (bookingMode === 'SCHEDULE') {
         await API.post('/appointments', {
           patientId: user.id,
-
           doctorId: doctor.id,
-
           scheduleId: selectedSchedule.id,
-
           reason: reason.trim(),
         });
       } else {
         await API.post('/appointments', {
           patientId: user.id,
-
           doctorId: doctor.id,
-
           appointmentDate: customDate.trim(),
-
           appointmentTime: customTime.trim(),
-
           reason: reason.trim(),
         });
       }
@@ -184,10 +174,8 @@ export default function BookingScreen({ route, navigation }: any) {
         error?.response?.data?.message || 'Đã xảy ra lỗi.',
       );
 
-      /*
-       * Reload lại slot vì có thể
-       * người khác vừa đặt trước
-       */
+      // Reload lại slot vì có thể
+      // người khác vừa đặt trước.
 
       loadSchedules();
     } finally {
@@ -201,10 +189,11 @@ export default function BookingScreen({ route, navigation }: any) {
       title='Book Appointment'
       subtitle='Choose an available time or request another time'
     >
-      {/* DOCTOR */}
+      {/* DOCTOR INFORMATION */}
+
       <View style={styles.doctorCard}>
         <View style={styles.avatar}>
-          <Ionicons name='person' size={36} color='#0087E8' />
+          <Ionicons name='person' size={36} color={colors.primary} />
         </View>
 
         <View style={styles.doctorInfo}>
@@ -215,20 +204,25 @@ export default function BookingScreen({ route, navigation }: any) {
           <Text style={styles.specialty}>{doctor?.specialty}</Text>
 
           <View style={styles.hospitalRow}>
-            <Ionicons name='business-outline' size={14} color='#84919D' />
+            <Ionicons
+              name='business-outline'
+              size={14}
+              color={colors.textMuted}
+            />
 
             <Text style={styles.hospital}>{doctor?.hospital}</Text>
           </View>
         </View>
 
         <View style={styles.rating}>
-          <Ionicons name='star' size={14} color='#F5B700' />
+          <Ionicons name='star' size={14} color={colors.gold} />
 
           <Text style={styles.ratingText}>{doctor?.rating}</Text>
         </View>
       </View>
 
-      {/* MODE */}
+      {/* BOOKING MODE */}
+
       <View style={styles.modeCard}>
         <Text style={styles.modeTitle}>How would you like to book?</Text>
 
@@ -236,26 +230,23 @@ export default function BookingScreen({ route, navigation }: any) {
           <Pressable
             style={[
               styles.modeButton,
-
               bookingMode === 'SCHEDULE' && styles.modeButtonActive,
             ]}
             onPress={() => {
               setBookingMode('SCHEDULE');
-
               setSelectedSchedule(null);
             }}
           >
             <Ionicons
               name='calendar-outline'
               size={20}
-              color={bookingMode === 'SCHEDULE' ? '#fff' : '#0087E8'}
+              color={bookingMode === 'SCHEDULE' ? '#FFFFFF' : colors.primary}
             />
 
             <View>
               <Text
                 style={[
                   styles.modeButtonTitle,
-
                   bookingMode === 'SCHEDULE' && styles.modeButtonTitleActive,
                 ]}
               >
@@ -265,7 +256,6 @@ export default function BookingScreen({ route, navigation }: any) {
               <Text
                 style={[
                   styles.modeButtonSub,
-
                   bookingMode === 'SCHEDULE' && styles.modeButtonSubActive,
                 ]}
               >
@@ -277,26 +267,23 @@ export default function BookingScreen({ route, navigation }: any) {
           <Pressable
             style={[
               styles.modeButton,
-
               bookingMode === 'CUSTOM' && styles.modeButtonActive,
             ]}
             onPress={() => {
               setBookingMode('CUSTOM');
-
               setSelectedSchedule(null);
             }}
           >
             <Ionicons
               name='time-outline'
               size={20}
-              color={bookingMode === 'CUSTOM' ? '#fff' : '#0087E8'}
+              color={bookingMode === 'CUSTOM' ? '#FFFFFF' : colors.primary}
             />
 
             <View>
               <Text
                 style={[
                   styles.modeButtonTitle,
-
                   bookingMode === 'CUSTOM' && styles.modeButtonTitleActive,
                 ]}
               >
@@ -306,7 +293,6 @@ export default function BookingScreen({ route, navigation }: any) {
               <Text
                 style={[
                   styles.modeButtonSub,
-
                   bookingMode === 'CUSTOM' && styles.modeButtonSubActive,
                 ]}
               >
@@ -317,7 +303,8 @@ export default function BookingScreen({ route, navigation }: any) {
         </View>
       </View>
 
-      {/* SCHEDULE */}
+      {/* AVAILABLE SCHEDULE */}
+
       {bookingMode === 'SCHEDULE' && (
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
@@ -342,6 +329,8 @@ export default function BookingScreen({ route, navigation }: any) {
             </View>
           </View>
 
+          {/* LEGEND */}
+
           <View style={styles.legend}>
             <View style={styles.legendItem}>
               <View style={[styles.legendBox, styles.legendAvailable]} />
@@ -364,13 +353,17 @@ export default function BookingScreen({ route, navigation }: any) {
 
           {loading ? (
             <View style={styles.loading}>
-              <ActivityIndicator size='large' color='#0087E8' />
+              <ActivityIndicator size='large' color={colors.primary} />
 
               <Text style={styles.loadingText}>Loading working hours...</Text>
             </View>
           ) : error ? (
             <View style={styles.emptyState}>
-              <Ionicons name='alert-circle-outline' size={38} color='#0087E8' />
+              <Ionicons
+                name='alert-circle-outline'
+                size={38}
+                color={colors.primary}
+              />
 
               <Text style={styles.emptyTitle}>Unable to load schedules</Text>
 
@@ -382,7 +375,11 @@ export default function BookingScreen({ route, navigation }: any) {
             </View>
           ) : Object.keys(schedulesByDate).length === 0 ? (
             <View style={styles.emptyState}>
-              <Ionicons name='calendar-outline' size={40} color='#0087E8' />
+              <Ionicons
+                name='calendar-outline'
+                size={40}
+                color={colors.primary}
+              />
 
               <Text style={styles.emptyTitle}>No schedule</Text>
 
@@ -398,7 +395,7 @@ export default function BookingScreen({ route, navigation }: any) {
                     <Ionicons
                       name='calendar-outline'
                       size={18}
-                      color='#0087E8'
+                      color={colors.primary}
                     />
                   </View>
 
@@ -417,9 +414,7 @@ export default function BookingScreen({ route, navigation }: any) {
                         disabled={booked}
                         style={[
                           styles.slot,
-
                           booked && styles.slotBooked,
-
                           selected && styles.slotSelected,
                         ]}
                         onPress={() => setSelectedSchedule(slot)}
@@ -428,16 +423,18 @@ export default function BookingScreen({ route, navigation }: any) {
                           name={booked ? 'lock-closed-outline' : 'time-outline'}
                           size={15}
                           color={
-                            booked ? '#9EA5AB' : selected ? '#fff' : '#0087E8'
+                            booked
+                              ? colors.textMuted
+                              : selected
+                                ? '#FFFFFF'
+                                : colors.primary
                           }
                         />
 
                         <Text
                           style={[
                             styles.slotTime,
-
                             booked && styles.slotTimeBooked,
-
                             selected && styles.slotTimeSelected,
                           ]}
                         >
@@ -457,19 +454,16 @@ export default function BookingScreen({ route, navigation }: any) {
         </View>
       )}
 
-      {/* CUSTOM */}
+      {/* CUSTOM DATE AND TIME */}
+
       {bookingMode === 'CUSTOM' && (
         <View style={styles.sectionCard}>
           <View style={styles.customHeader}>
             <View style={styles.customIcon}>
-              <Ionicons name='time-outline' size={25} color='#0087E8' />
+              <Ionicons name='time-outline' size={25} color={colors.primary} />
             </View>
 
-            <View
-              style={{
-                flex: 1,
-              }}
-            >
+            <View style={{ flex: 1 }}>
               <Text style={styles.sectionTitle}>Request another time</Text>
 
               <Text style={styles.sectionDescription}>
@@ -483,13 +477,17 @@ export default function BookingScreen({ route, navigation }: any) {
               <Text style={styles.inputLabel}>Preferred date</Text>
 
               <View style={styles.inputBox}>
-                <Ionicons name='calendar-outline' size={19} color='#0087E8' />
+                <Ionicons
+                  name='calendar-outline'
+                  size={19}
+                  color={colors.primary}
+                />
 
                 <TextInput
                   value={customDate}
                   onChangeText={setCustomDate}
                   placeholder='2026-09-25'
-                  placeholderTextColor='#9EA7AF'
+                  placeholderTextColor={colors.textMuted}
                   style={styles.input}
                 />
               </View>
@@ -501,13 +499,17 @@ export default function BookingScreen({ route, navigation }: any) {
               <Text style={styles.inputLabel}>Preferred time</Text>
 
               <View style={styles.inputBox}>
-                <Ionicons name='time-outline' size={19} color='#0087E8' />
+                <Ionicons
+                  name='time-outline'
+                  size={19}
+                  color={colors.primary}
+                />
 
                 <TextInput
                   value={customTime}
                   onChangeText={setCustomTime}
                   placeholder='17:30'
-                  placeholderTextColor='#9EA7AF'
+                  placeholderTextColor={colors.textMuted}
                   style={styles.input}
                 />
               </View>
@@ -520,7 +522,7 @@ export default function BookingScreen({ route, navigation }: any) {
             <Ionicons
               name='information-circle-outline'
               size={21}
-              color='#B17B00'
+              color={colors.warning}
             />
 
             <Text style={styles.pendingText}>
@@ -531,7 +533,8 @@ export default function BookingScreen({ route, navigation }: any) {
         </View>
       )}
 
-      {/* REASON */}
+      {/* REASON FOR VISIT */}
+
       <View style={styles.sectionCard}>
         <Text style={styles.sectionTitle}>Reason for visit</Text>
 
@@ -545,7 +548,7 @@ export default function BookingScreen({ route, navigation }: any) {
             value={reason}
             onChangeText={setReason}
             placeholder='Example: I have had a headache for 3 days...'
-            placeholderTextColor='#A0A9B2'
+            placeholderTextColor={colors.textMuted}
             maxLength={300}
             style={styles.reasonInput}
           />
@@ -554,13 +557,18 @@ export default function BookingScreen({ route, navigation }: any) {
         </View>
       </View>
 
-      {/* SUMMARY */}
+      {/* APPOINTMENT SUMMARY */}
+
       {((bookingMode === 'SCHEDULE' && selectedSchedule) ||
         (bookingMode === 'CUSTOM' && customDate && customTime)) && (
         <View style={styles.summary}>
           <View style={styles.summaryHeader}>
             <View style={styles.summaryIcon}>
-              <Ionicons name='checkmark-circle' size={21} color='#18A66A' />
+              <Ionicons
+                name='checkmark-circle'
+                size={21}
+                color={colors.success}
+              />
             </View>
 
             <View>
@@ -624,28 +632,23 @@ export default function BookingScreen({ route, navigation }: any) {
         </View>
       )}
 
-      {/* CONFIRM */}
+      {/* CONFIRM BUTTON */}
+
       <Pressable onPress={confirmBooking} disabled={booking}>
         <LinearGradient
-          colors={booking ? ['#CAD0D5', '#B8BEC4'] : ['#F6C85F', '#EFAE35']}
-          start={{
-            x: 0,
-            y: 0,
-          }}
-          end={{
-            x: 1,
-            y: 0,
-          }}
+          colors={booking ? ['#64748B', '#475569'] : ['#0875D1', '#0756B8']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
           style={styles.confirmButton}
         >
           {booking ? (
-            <ActivityIndicator color='#fff' />
+            <ActivityIndicator color='#FFFFFF' />
           ) : (
             <>
               <Ionicons
                 name='checkmark-circle-outline'
                 size={21}
-                color='#fff'
+                color='#FFFFFF'
               />
 
               <Text style={styles.confirmText}>SEND APPOINTMENT REQUEST</Text>
@@ -657,776 +660,559 @@ export default function BookingScreen({ route, navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
-  doctorCard: {
-    backgroundColor: '#EAF6FF',
-
-    borderRadius: 24,
-
-    padding: 20,
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    marginBottom: 18,
-  },
-
-  avatar: {
-    width: 66,
-    height: 66,
-
-    borderRadius: 21,
-
-    backgroundColor: '#FFFFFF',
-
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    marginRight: 14,
-  },
-
-  doctorInfo: {
-    flex: 1,
-  },
-
-  doctorName: {
-    color: '#1B2732',
-
-    fontSize: 17,
-
-    fontWeight: '800',
-  },
-
-  specialty: {
-    color: '#0087E8',
-
-    fontSize: 13,
-
-    fontWeight: '700',
-
-    marginTop: 4,
-  },
-
-  hospitalRow: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    gap: 5,
-
-    marginTop: 7,
-  },
-
-  hospital: {
-    color: '#7A8792',
-
-    fontSize: 11,
-  },
-
-  rating: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    backgroundColor: '#FFF7D8',
-
-    borderRadius: 14,
-
-    paddingHorizontal: 10,
-
-    paddingVertical: 7,
-
-    gap: 4,
-  },
-
-  ratingText: {
-    color: '#755900',
-
-    fontSize: 11,
-
-    fontWeight: '800',
-  },
-
-  modeCard: {
-    backgroundColor: '#FFFFFF',
-
-    borderRadius: 24,
-
-    padding: 20,
-
-    marginBottom: 18,
-
-    shadowColor: '#192B3D',
-
-    shadowOpacity: 0.05,
-
-    shadowRadius: 10,
-
-    shadowOffset: {
-      width: 0,
-      height: 4,
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    doctorCard: {
+      backgroundColor: colors.primarySoft,
+      borderRadius: 24,
+      padding: 20,
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 18,
     },
-  },
 
-  modeTitle: {
-    fontSize: 16,
-
-    fontWeight: '800',
-
-    color: '#26323E',
-
-    marginBottom: 14,
-  },
-
-  modeRow: {
-    flexDirection: 'row',
-
-    flexWrap: 'wrap',
-
-    gap: 12,
-  },
-
-  modeButton: {
-    flexGrow: 1,
-
-    flexBasis: 250,
-
-    minHeight: 75,
-
-    borderRadius: 18,
-
-    borderWidth: 1,
-
-    borderColor: '#E0E6EB',
-
-    backgroundColor: '#FAFCFD',
-
-    padding: 15,
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    gap: 11,
-  },
-
-  modeButtonActive: {
-    backgroundColor: '#0087E8',
-
-    borderColor: '#0087E8',
-  },
-
-  modeButtonTitle: {
-    color: '#34414C',
-
-    fontWeight: '800',
-
-    fontSize: 13,
-  },
-
-  modeButtonTitleActive: {
-    color: '#fff',
-  },
-
-  modeButtonSub: {
-    color: '#8B97A2',
-
-    fontSize: 10,
-
-    marginTop: 4,
-  },
-
-  modeButtonSubActive: {
-    color: '#DCEFFF',
-  },
-
-  sectionCard: {
-    backgroundColor: '#FFFFFF',
-
-    borderRadius: 24,
-
-    padding: 21,
-
-    marginBottom: 18,
-
-    shadowColor: '#192B3D',
-
-    shadowOpacity: 0.045,
-
-    shadowRadius: 10,
-
-    shadowOffset: {
-      width: 0,
-      height: 4,
+    avatar: {
+      width: 66,
+      height: 66,
+      borderRadius: 21,
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 14,
     },
-  },
 
-  sectionHeader: {
-    flexDirection: 'row',
-
-    flexWrap: 'wrap',
-
-    justifyContent: 'space-between',
-
-    alignItems: 'center',
-
-    gap: 12,
-
-    marginBottom: 15,
-  },
-
-  sectionTitle: {
-    color: '#25313D',
-
-    fontSize: 17,
-
-    fontWeight: '800',
-  },
-
-  sectionDescription: {
-    color: '#8B96A0',
-
-    fontSize: 11,
-
-    marginTop: 4,
-
-    lineHeight: 17,
-  },
-
-  statsRow: {
-    flexDirection: 'row',
-
-    gap: 7,
-  },
-
-  availableStat: {
-    backgroundColor: '#EAF8F1',
-
-    borderRadius: 12,
-
-    paddingHorizontal: 9,
-
-    paddingVertical: 6,
-  },
-
-  availableStatText: {
-    color: '#19885E',
-
-    fontSize: 10,
-
-    fontWeight: '800',
-  },
-
-  bookedStat: {
-    backgroundColor: '#F1F2F3',
-
-    borderRadius: 12,
-
-    paddingHorizontal: 9,
-
-    paddingVertical: 6,
-  },
-
-  bookedStatText: {
-    color: '#737A80',
-
-    fontSize: 10,
-
-    fontWeight: '800',
-  },
-
-  legend: {
-    flexDirection: 'row',
-
-    flexWrap: 'wrap',
-
-    gap: 14,
-
-    paddingBottom: 18,
-
-    borderBottomWidth: 1,
-
-    borderBottomColor: '#EEF1F3',
-
-    marginBottom: 5,
-  },
-
-  legendItem: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    gap: 6,
-  },
-
-  legendBox: {
-    width: 15,
-    height: 15,
-
-    borderRadius: 5,
-  },
-
-  legendAvailable: {
-    borderWidth: 1,
-
-    borderColor: '#A8CFEF',
-
-    backgroundColor: '#F5FAFE',
-  },
-
-  legendSelected: {
-    backgroundColor: '#0087E8',
-  },
-
-  legendBooked: {
-    backgroundColor: '#D9DDE0',
-  },
-
-  legendText: {
-    color: '#7C8893',
-
-    fontSize: 10,
-  },
-
-  dateSection: {
-    marginTop: 20,
-  },
-
-  dateHeader: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    marginBottom: 11,
-
-    gap: 8,
-  },
-
-  dateIcon: {
-    width: 34,
-    height: 34,
-
-    borderRadius: 11,
-
-    backgroundColor: '#EAF6FF',
-
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  dateText: {
-    color: '#35414C',
-
-    fontSize: 13,
-
-    fontWeight: '800',
-  },
-
-  slotGrid: {
-    flexDirection: 'row',
-
-    flexWrap: 'wrap',
-
-    gap: 9,
-  },
-
-  slot: {
-    minWidth: 94,
-
-    height: 50,
-
-    borderRadius: 15,
-
-    borderWidth: 1,
-
-    borderColor: '#B9D9F1',
-
-    backgroundColor: '#F8FCFF',
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    paddingHorizontal: 11,
-
-    gap: 5,
-  },
-
-  slotSelected: {
-    backgroundColor: '#0087E8',
-
-    borderColor: '#0087E8',
-  },
-
-  slotBooked: {
-    backgroundColor: '#E7E9EB',
-
-    borderColor: '#E0E2E4',
-
-    opacity: 0.75,
-  },
-
-  slotTime: {
-    color: '#126DAE',
-
-    fontSize: 12,
-
-    fontWeight: '800',
-  },
-
-  slotTimeSelected: {
-    color: '#fff',
-  },
-
-  slotTimeBooked: {
-    color: '#93999E',
-  },
-
-  bookedLabel: {
-    color: '#999FA4',
-
-    fontSize: 7,
-
-    fontWeight: '800',
-  },
-
-  loading: {
-    paddingVertical: 55,
-
-    alignItems: 'center',
-  },
-
-  loadingText: {
-    color: '#8B97A2',
-
-    fontSize: 11,
-
-    marginTop: 10,
-  },
-
-  emptyState: {
-    alignItems: 'center',
-
-    paddingVertical: 45,
-  },
-
-  emptyTitle: {
-    color: '#34414C',
-
-    fontSize: 15,
-
-    fontWeight: '800',
-
-    marginTop: 12,
-  },
-
-  emptyText: {
-    color: '#8B97A2',
-
-    fontSize: 11,
-
-    marginTop: 5,
-
-    textAlign: 'center',
-  },
-
-  retryButton: {
-    marginTop: 14,
-
-    backgroundColor: '#0087E8',
-
-    borderRadius: 16,
-
-    paddingHorizontal: 18,
-
-    paddingVertical: 9,
-  },
-
-  retryText: {
-    color: '#fff',
-
-    fontSize: 11,
-
-    fontWeight: '800',
-  },
-
-  customHeader: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    gap: 12,
-
-    marginBottom: 20,
-  },
-
-  customIcon: {
-    width: 50,
-    height: 50,
-
-    borderRadius: 16,
-
-    backgroundColor: '#EAF6FF',
-
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  customForm: {
-    flexDirection: 'row',
-
-    flexWrap: 'wrap',
-
-    gap: 13,
-  },
-
-  customField: {
-    flexGrow: 1,
-
-    flexBasis: 240,
-  },
-
-  inputLabel: {
-    color: '#44515C',
-
-    fontSize: 11,
-
-    fontWeight: '800',
-
-    marginBottom: 7,
-  },
-
-  inputBox: {
-    height: 52,
-
-    borderWidth: 1,
-
-    borderColor: '#DFE5EA',
-
-    borderRadius: 15,
-
-    backgroundColor: '#FAFCFD',
-
-    paddingHorizontal: 13,
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    gap: 8,
-  },
-
-  input: {
-    flex: 1,
-
-    height: '100%',
-
-    fontSize: 12,
-
-    color: '#34414C',
-  },
-
-  inputHint: {
-    color: '#9AA4AD',
-
-    fontSize: 9,
-
-    marginTop: 5,
-  },
-
-  pendingNotice: {
-    backgroundColor: '#FFF8E4',
-
-    borderRadius: 15,
-
-    padding: 13,
-
-    flexDirection: 'row',
-
-    alignItems: 'flex-start',
-
-    gap: 8,
-
-    marginTop: 16,
-  },
-
-  pendingText: {
-    color: '#886800',
-
-    fontSize: 10,
-
-    lineHeight: 16,
-
-    flex: 1,
-  },
-
-  reasonBox: {
-    borderWidth: 1,
-
-    borderColor: '#DFE5EA',
-
-    borderRadius: 17,
-
-    backgroundColor: '#FAFCFD',
-
-    marginTop: 14,
-  },
-
-  reasonInput: {
-    minHeight: 110,
-
-    padding: 14,
-
-    textAlignVertical: 'top',
-
-    color: '#34414C',
-
-    fontSize: 12,
-  },
-
-  counter: {
-    color: '#A2ABB3',
-
-    fontSize: 9,
-
-    textAlign: 'right',
-
-    paddingRight: 12,
-
-    paddingBottom: 9,
-  },
-
-  summary: {
-    backgroundColor: '#FFFFFF',
-
-    borderRadius: 24,
-
-    padding: 21,
-
-    marginBottom: 18,
-
-    borderWidth: 1,
-
-    borderColor: '#E8F1F7',
-  },
-
-  summaryHeader: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    gap: 9,
-
-    paddingBottom: 15,
-
-    borderBottomWidth: 1,
-
-    borderBottomColor: '#EEF1F3',
-
-    marginBottom: 5,
-  },
-
-  summaryIcon: {
-    width: 40,
-    height: 40,
-
-    borderRadius: 13,
-
-    backgroundColor: '#EAF8F1',
-
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  summaryTitle: {
-    color: '#26323E',
-
-    fontSize: 14,
-
-    fontWeight: '800',
-  },
-
-  summarySub: {
-    color: '#929DA6',
-
-    fontSize: 9,
-
-    marginTop: 2,
-  },
-
-  summaryGrid: {
-    flexDirection: 'row',
-
-    flexWrap: 'wrap',
-
-    gap: 8,
-  },
-
-  summaryItem: {
-    flexGrow: 1,
-
-    flexBasis: 220,
-
-    paddingVertical: 11,
-  },
-
-  summaryLabel: {
-    color: '#9AA4AD',
-
-    fontSize: 9,
-
-    marginBottom: 4,
-  },
-
-  summaryValue: {
-    color: '#36434E',
-
-    fontSize: 12,
-
-    fontWeight: '800',
-  },
-
-  pendingValue: {
-    color: '#B98200',
-
-    fontSize: 11,
-
-    fontWeight: '800',
-  },
-
-  confirmButton: {
-    height: 55,
-
-    borderRadius: 28,
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    gap: 8,
-
-    shadowColor: '#EFAE35',
-
-    shadowOpacity: 0.18,
-
-    shadowRadius: 10,
-
-    shadowOffset: {
-      width: 0,
-      height: 5,
+    doctorInfo: {
+      flex: 1,
     },
-  },
 
-  confirmText: {
-    color: '#fff',
+    doctorName: {
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: '800',
+    },
 
-    fontSize: 12,
+    specialty: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: '700',
+      marginTop: 4,
+    },
 
-    fontWeight: '800',
+    hospitalRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      marginTop: 7,
+    },
 
-    letterSpacing: 0.3,
-  },
-});
+    hospital: {
+      color: colors.textMuted,
+      fontSize: 12,
+    },
+
+    rating: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.warningSoft,
+      borderRadius: 14,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      gap: 4,
+    },
+
+    ratingText: {
+      color: colors.warning,
+      fontSize: 12,
+      fontWeight: '800',
+    },
+
+    modeCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 24,
+      padding: 20,
+      marginBottom: 18,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.05,
+      shadowRadius: 10,
+      shadowOffset: {
+        width: 0,
+        height: 4,
+      },
+    },
+
+    modeTitle: {
+      fontSize: 16,
+      fontWeight: '800',
+      color: colors.text,
+      marginBottom: 14,
+    },
+
+    modeRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
+    },
+
+    modeButton: {
+      flexGrow: 1,
+      flexBasis: 250,
+      minHeight: 75,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceSecondary,
+      padding: 15,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 11,
+    },
+
+    modeButtonActive: {
+      backgroundColor: '#0756B8',
+      borderColor: '#0756B8',
+    },
+
+    modeButtonTitle: {
+      color: colors.text,
+      fontWeight: '800',
+      fontSize: 13,
+    },
+
+    modeButtonTitleActive: {
+      color: '#FFFFFF',
+    },
+
+    modeButtonSub: {
+      color: colors.textMuted,
+      fontSize: 12,
+      marginTop: 4,
+    },
+
+    modeButtonSubActive: {
+      color: '#DCEFFF',
+    },
+
+    sectionCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 24,
+      padding: 21,
+      marginBottom: 18,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.045,
+      shadowRadius: 10,
+      shadowOffset: {
+        width: 0,
+        height: 4,
+      },
+    },
+
+    sectionHeader: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: 12,
+      marginBottom: 15,
+    },
+
+    sectionTitle: {
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: '800',
+    },
+
+    sectionDescription: {
+      color: colors.textMuted,
+      fontSize: 13,
+      marginTop: 4,
+      lineHeight: 19,
+    },
+
+    statsRow: {
+      flexDirection: 'row',
+      gap: 7,
+    },
+
+    availableStat: {
+      backgroundColor: colors.successSoft,
+      borderRadius: 12,
+      paddingHorizontal: 9,
+      paddingVertical: 6,
+    },
+
+    availableStatText: {
+      color: colors.success,
+      fontSize: 12,
+      fontWeight: '800',
+    },
+
+    bookedStat: {
+      backgroundColor: colors.dangerSoft,
+      borderRadius: 12,
+      paddingHorizontal: 9,
+      paddingVertical: 6,
+    },
+
+    bookedStatText: {
+      color: colors.danger,
+      fontSize: 12,
+      fontWeight: '800',
+    },
+
+    legend: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 14,
+      paddingBottom: 18,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      marginBottom: 5,
+    },
+
+    legendItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+
+    legendBox: {
+      width: 15,
+      height: 15,
+      borderRadius: 5,
+    },
+
+    legendAvailable: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceSecondary,
+    },
+
+    legendSelected: {
+      backgroundColor: '#0756B8',
+    },
+
+    legendBooked: {
+      backgroundColor: colors.dangerSoft,
+      borderWidth: 1,
+      borderColor: colors.danger,
+    },
+
+    legendText: {
+      color: colors.textMuted,
+      fontSize: 12,
+    },
+
+    dateSection: {
+      marginTop: 20,
+    },
+
+    dateHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 11,
+      gap: 8,
+    },
+
+    dateIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    dateText: {
+      color: colors.text,
+      fontSize: 14,
+      fontWeight: '800',
+    },
+
+    slotGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 9,
+    },
+
+    slot: {
+      minWidth: 94,
+      height: 46,
+      borderRadius: 13,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceSecondary,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 11,
+      gap: 5,
+    },
+
+    slotSelected: {
+      backgroundColor: '#0756B8',
+      borderColor: '#0756B8',
+    },
+
+    slotBooked: {
+      backgroundColor: colors.dangerSoft,
+      borderColor: colors.danger,
+      opacity: 0.75,
+    },
+
+    slotTime: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: '800',
+    },
+
+    slotTimeSelected: {
+      color: '#FFFFFF',
+    },
+
+    slotTimeBooked: {
+      color: colors.textMuted,
+    },
+
+    bookedLabel: {
+      color: colors.danger,
+      fontSize: 10,
+      fontWeight: '800',
+    },
+
+    loading: {
+      paddingVertical: 55,
+      alignItems: 'center',
+    },
+
+    loadingText: {
+      color: colors.textMuted,
+      fontSize: 13,
+      marginTop: 10,
+    },
+
+    emptyState: {
+      alignItems: 'center',
+      paddingVertical: 45,
+    },
+
+    emptyTitle: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: '800',
+      marginTop: 12,
+    },
+
+    emptyText: {
+      color: colors.textMuted,
+      fontSize: 13,
+      marginTop: 5,
+      textAlign: 'center',
+    },
+
+    retryButton: {
+      marginTop: 14,
+      backgroundColor: '#0756B8',
+      borderRadius: 13,
+      paddingHorizontal: 18,
+      paddingVertical: 12,
+    },
+
+    retryText: {
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '800',
+    },
+
+    customHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      marginBottom: 20,
+    },
+
+    customIcon: {
+      width: 50,
+      height: 50,
+      borderRadius: 16,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    customForm: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 13,
+    },
+
+    customField: {
+      flexGrow: 1,
+      flexBasis: 240,
+    },
+
+    inputLabel: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      fontWeight: '800',
+      marginBottom: 7,
+    },
+
+    inputBox: {
+      height: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 13,
+      backgroundColor: colors.surfaceSecondary,
+      paddingHorizontal: 13,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+
+    input: {
+      flex: 1,
+      height: '100%',
+      fontSize: 14,
+      color: colors.text,
+    },
+
+    inputHint: {
+      color: colors.textMuted,
+      fontSize: 12,
+      marginTop: 5,
+    },
+
+    pendingNotice: {
+      backgroundColor: colors.warningSoft,
+      borderRadius: 15,
+      padding: 13,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 8,
+      marginTop: 16,
+    },
+
+    pendingText: {
+      color: colors.warning,
+      fontSize: 13,
+      lineHeight: 19,
+      flex: 1,
+    },
+
+    reasonBox: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 17,
+      backgroundColor: colors.surfaceSecondary,
+      marginTop: 14,
+    },
+
+    reasonInput: {
+      minHeight: 110,
+      padding: 14,
+      textAlignVertical: 'top',
+      color: colors.text,
+      fontSize: 14,
+    },
+
+    counter: {
+      color: colors.textMuted,
+      fontSize: 12,
+      textAlign: 'right',
+      paddingRight: 12,
+      paddingBottom: 9,
+    },
+
+    summary: {
+      backgroundColor: colors.surface,
+      borderRadius: 24,
+      padding: 21,
+      marginBottom: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+
+    summaryHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      paddingBottom: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      marginBottom: 5,
+    },
+
+    summaryIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 13,
+      backgroundColor: colors.successSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    summaryTitle: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: '800',
+    },
+
+    summarySub: {
+      color: colors.textMuted,
+      fontSize: 12,
+      marginTop: 2,
+    },
+
+    summaryGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+
+    summaryItem: {
+      flexGrow: 1,
+      flexBasis: 220,
+      paddingVertical: 11,
+    },
+
+    summaryLabel: {
+      color: colors.textMuted,
+      fontSize: 12,
+      marginBottom: 4,
+    },
+
+    summaryValue: {
+      color: colors.text,
+      fontSize: 14,
+      fontWeight: '800',
+    },
+
+    pendingValue: {
+      color: colors.warning,
+      fontSize: 13,
+      fontWeight: '800',
+    },
+
+    confirmButton: {
+      height: 50,
+      borderRadius: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.18,
+      shadowRadius: 10,
+      shadowOffset: {
+        width: 0,
+        height: 5,
+      },
+    },
+
+    confirmText: {
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '800',
+      letterSpacing: 0.3,
+    },
+  });

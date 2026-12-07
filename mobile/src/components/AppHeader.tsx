@@ -1,8 +1,16 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  useWindowDimensions,
+} from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
+
+import { useAppTheme, ThemeColors } from '../theme/ThemeContext';
 
 interface AppHeaderProps {
   title: string;
@@ -15,6 +23,17 @@ export default function AppHeader({
   navigation,
   fallbackRoute = 'Home',
 }: AppHeaderProps) {
+  const { colors, isDark, toggleTheme } = useAppTheme();
+
+  const { width } = useWindowDimensions();
+
+  const desktop = width >= 920;
+
+  const styles = useMemo(
+    () => createStyles(colors, desktop),
+    [colors, desktop],
+  );
+
   const goBack = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -25,61 +44,105 @@ export default function AppHeader({
 
   return (
     <View style={styles.header}>
-      <Pressable style={styles.backButton} onPress={goBack}>
-        <Ionicons name='arrow-back' size={23} color='#0087E8' />
+      <Pressable
+        accessibilityRole='button'
+        accessibilityLabel='Go back'
+        style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+        onPress={goBack}
+      >
+        <Ionicons name='arrow-back' size={26} color={colors.primary} />
       </Pressable>
 
       <Text style={styles.title} numberOfLines={1}>
         {title}
       </Text>
 
-      <View style={styles.rightPlaceholder} />
+      <Pressable
+        accessibilityRole='button'
+        accessibilityLabel={
+          isDark ? 'Switch to light mode' : 'Switch to dark mode'
+        }
+        style={({ pressed }) => [
+          styles.rightPlaceholder,
+          styles.themeButton,
+          pressed && styles.pressed,
+        ]}
+        onPress={toggleTheme}
+      >
+        <Ionicons
+          name={isDark ? 'sunny-outline' : 'moon-outline'}
+          size={25}
+          color={isDark ? colors.gold : colors.primary}
+        />
+      </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    height: 64,
-    backgroundColor: '#FFFDF8',
+const createStyles = (colors: ThemeColors, desktop: boolean) =>
+  StyleSheet.create({
+    header: {
+      minHeight: desktop ? 90 : 76,
 
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+      backgroundColor: colors.header,
 
-    paddingHorizontal: 18,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
 
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0E8DF',
-  },
+      paddingHorizontal: desktop ? 28 : 16,
+      paddingVertical: 12,
 
-  backButton: {
-    width: 42,
-    height: 42,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
 
-    borderRadius: 21,
+    backButton: {
+      width: 52,
+      height: 52,
 
-    backgroundColor: '#EEF7FF',
+      borderRadius: 17,
 
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+      backgroundColor: colors.primarySoft,
 
-  title: {
-    flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
 
-    textAlign: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
 
-    fontSize: 18,
-    fontWeight: '800',
+    title: {
+      flex: 1,
 
-    color: '#222',
+      textAlign: 'center',
 
-    marginHorizontal: 12,
-  },
+      fontSize: desktop ? 27 : 22,
+      fontWeight: '800',
 
-  rightPlaceholder: {
-    width: 42,
-    height: 42,
-  },
-});
+      color: colors.text,
+
+      marginHorizontal: 12,
+    },
+
+    rightPlaceholder: {
+      width: 52,
+      height: 52,
+    },
+
+    themeButton: {
+      borderRadius: 17,
+
+      backgroundColor: colors.surfaceSecondary,
+
+      alignItems: 'center',
+      justifyContent: 'center',
+
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+
+    pressed: {
+      opacity: 0.75,
+    },
+  });

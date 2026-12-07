@@ -8,19 +8,34 @@ import {
   TextInput,
   Pressable,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 
 import API from '../services/api';
+
 import { Doctor } from '../types/doctor';
 
-import AppHeader from '../components/AppHeader';
+import PatientLayout from '../components/PatientLayout';
+
+import { useAppTheme, ThemeColors } from '../theme/ThemeContext';
 
 export default function DoctorListScreen({ navigation }: any) {
+  const { colors } = useAppTheme();
+
+  const { width } = useWindowDimensions();
+
+  const columns = width >= 1200 ? 2 : 1;
+
+  const styles = React.useMemo(() => createStyles(colors), [colors]);
+
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+
   const [keyword, setKeyword] = useState('');
+
   const [loading, setLoading] = useState(true);
+
   const [error, setError] = useState('');
 
   const loadDoctors = async () => {
@@ -55,412 +70,487 @@ export default function DoctorListScreen({ navigation }: any) {
   });
 
   return (
-    <View style={styles.screen}>
-      <AppHeader
-        title='Find Doctors'
-        navigation={navigation}
-        fallbackRoute='Home'
-      />
+    <PatientLayout
+      navigation={navigation}
+      title='Find Doctors'
+      scrollContent={false}
+    >
+      <View style={styles.screen}>
+        {/* LOADING */}
 
-      {loading && (
-        <View style={styles.center}>
-          <ActivityIndicator size='large' color='#0087E8' />
+        {loading && (
+          <View style={styles.center}>
+            <ActivityIndicator size='large' color={colors.primary} />
 
-          <Text style={styles.loadingText}>Loading doctors...</Text>
-        </View>
-      )}
-
-      {!loading && error !== '' && (
-        <View style={styles.center}>
-          <View style={styles.errorIcon}>
-            <Ionicons name='alert-circle-outline' size={42} color='#0087E8' />
+            <Text style={styles.loadingText}>Loading doctors...</Text>
           </View>
+        )}
 
-          <Text style={styles.errorTitle}>Unable to load doctors</Text>
+        {/* ERROR STATE */}
 
-          <Text style={styles.errorText}>{error}</Text>
+        {!loading && error !== '' && (
+          <View style={styles.center}>
+            <View style={styles.errorIcon}>
+              <Ionicons
+                name='alert-circle-outline'
+                size={42}
+                color={colors.primary}
+              />
+            </View>
 
-          <Pressable style={styles.retryButton} onPress={loadDoctors}>
-            <Ionicons name='refresh-outline' size={18} color='#fff' />
+            <Text style={styles.errorTitle}>Unable to load doctors</Text>
 
-            <Text style={styles.retryText}>Try again</Text>
-          </Pressable>
-        </View>
-      )}
+            <Text style={styles.errorText}>{error}</Text>
 
-      {!loading && error === '' && (
-        <View style={styles.container}>
-          <Text style={styles.title}>Find the right doctor</Text>
+            <Pressable style={styles.retryButton} onPress={loadDoctors}>
+              <Ionicons name='refresh-outline' size={18} color='#FFFFFF' />
 
-          <Text style={styles.subtitle}>
-            Search by doctor name, specialty or hospital.
-          </Text>
-
-          <View style={styles.searchBox}>
-            <Ionicons name='search-outline' size={21} color='#777' />
-
-            <TextInput
-              value={keyword}
-              onChangeText={setKeyword}
-              placeholder='Search doctor...'
-              placeholderTextColor='#999'
-              style={styles.searchInput}
-            />
-
-            {keyword.length > 0 && (
-              <Pressable onPress={() => setKeyword('')}>
-                <Ionicons name='close-circle' size={20} color='#B0B0B0' />
-              </Pressable>
-            )}
+              <Text style={styles.retryText}>Try again</Text>
+            </Pressable>
           </View>
+        )}
 
-          <View style={styles.resultHeader}>
-            <Text style={styles.resultTitle}>Doctors</Text>
+        {/* MAIN CONTENT */}
 
-            <Text style={styles.resultCount}>
-              {filteredDoctors.length} found
+        {!loading && error === '' && (
+          <View style={styles.container}>
+            <Text style={styles.title}>Find the right doctor</Text>
+
+            <Text style={styles.subtitle}>
+              Search by doctor name, specialty or hospital.
             </Text>
-          </View>
 
-          <FlatList
-            data={filteredDoctors}
-            keyExtractor={(item) => item.id.toString()}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
-            ListEmptyComponent={
-              <View style={styles.emptyContainer}>
-                <View style={styles.emptyIcon}>
-                  <Ionicons name='search-outline' size={40} color='#0087E8' />
-                </View>
+            {/* SEARCH BOX */}
 
-                <Text style={styles.emptyTitle}>No doctors found</Text>
+            <View style={styles.searchBox}>
+              <Ionicons
+                name='search-outline'
+                size={21}
+                color={colors.textMuted}
+              />
 
-                <Text style={styles.emptyText}>
-                  Try another doctor name, specialty or hospital.
-                </Text>
-              </View>
-            }
-            renderItem={({ item }) => (
-              <Pressable
-                style={styles.doctorCard}
-                onPress={() =>
-                  navigation.navigate('DoctorDetail', {
-                    doctorId: item.id,
-                  })
-                }
-              >
-                <View style={styles.avatar}>
-                  <Ionicons name='person' size={37} color='#0087E8' />
-                </View>
+              <TextInput
+                value={keyword}
+                onChangeText={setKeyword}
+                placeholder='Search doctor...'
+                placeholderTextColor={colors.textMuted}
+                style={styles.searchInput}
+              />
 
-                <View style={styles.doctorInfo}>
-                  <Text style={styles.doctorName}>
-                    {item.user?.fullName || `Doctor #${item.id}`}
-                  </Text>
+              {keyword.length > 0 && (
+                <Pressable onPress={() => setKeyword('')}>
+                  <Ionicons
+                    name='close-circle'
+                    size={20}
+                    color={colors.textMuted}
+                  />
+                </Pressable>
+              )}
+            </View>
 
-                  <Text style={styles.specialty}>{item.specialty}</Text>
+            {/* RESULT HEADER */}
 
-                  <View style={styles.infoRow}>
-                    <Ionicons name='business-outline' size={14} color='#777' />
+            <View style={styles.resultHeader}>
+              <Text style={styles.resultTitle}>Doctors</Text>
 
-                    <Text style={styles.infoText}>{item.hospital}</Text>
+              <Text style={styles.resultCount}>
+                {filteredDoctors.length} found
+              </Text>
+            </View>
+
+            {/* DOCTOR LIST */}
+
+            <FlatList
+              key={`doctors-${columns}`}
+              numColumns={columns}
+              columnWrapperStyle={columns > 1 ? styles.columnRow : undefined}
+              style={styles.list}
+              data={filteredDoctors}
+              keyExtractor={(item) => item.id.toString()}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.listContent}
+              keyboardShouldPersistTaps='handled'
+              ListEmptyComponent={
+                <View style={styles.emptyContainer}>
+                  <View style={styles.emptyIcon}>
+                    <Ionicons
+                      name='search-outline'
+                      size={40}
+                      color={colors.primary}
+                    />
                   </View>
 
-                  <View style={styles.bottomInfo}>
+                  <Text style={styles.emptyTitle}>No doctors found</Text>
+
+                  <Text style={styles.emptyText}>
+                    Try another doctor name, specialty or hospital.
+                  </Text>
+                </View>
+              }
+              renderItem={({ item }) => (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.doctorCard,
+
+                    columns > 1 && styles.twoColumnCard,
+
+                    pressed && {
+                      opacity: 0.8,
+                    },
+                  ]}
+                  onPress={() =>
+                    navigation.navigate('DoctorDetail', {
+                      doctorId: item.id,
+                    })
+                  }
+                >
+                  {/* DOCTOR AVATAR */}
+
+                  <View style={styles.avatar}>
+                    <Ionicons name='person' size={30} color={colors.primary} />
+                  </View>
+
+                  {/* DOCTOR INFORMATION */}
+
+                  <View style={styles.doctorInfo}>
+                    <Text style={styles.doctorName}>
+                      {item.user?.fullName || `Doctor #${item.id}`}
+                    </Text>
+
+                    <Text style={styles.specialty}>{item.specialty}</Text>
+
                     <View style={styles.infoRow}>
                       <Ionicons
-                        name='briefcase-outline'
+                        name='business-outline'
                         size={14}
-                        color='#777'
+                        color={colors.textMuted}
                       />
 
-                      <Text style={styles.infoText}>
-                        {item.experience} years
-                      </Text>
+                      <Text style={styles.infoText}>{item.hospital}</Text>
                     </View>
 
-                    <View style={styles.rating}>
-                      <Ionicons name='star' size={14} color='#F4B400' />
+                    <View style={styles.bottomInfo}>
+                      <View style={styles.infoRow}>
+                        <Ionicons
+                          name='briefcase-outline'
+                          size={14}
+                          color={colors.textMuted}
+                        />
 
-                      <Text style={styles.ratingText}>{item.rating}</Text>
+                        <Text style={styles.infoText}>
+                          {item.experience} years
+                        </Text>
+                      </View>
+
+                      <View style={styles.rating}>
+                        <Ionicons name='star' size={14} color={colors.gold} />
+
+                        <Text style={styles.ratingText}>{item.rating}</Text>
+                      </View>
                     </View>
                   </View>
-                </View>
 
-                <Ionicons name='chevron-forward' size={21} color='#A9A9A9' />
-              </Pressable>
-            )}
-          />
-        </View>
-      )}
-    </View>
+                  <Ionicons
+                    name='chevron-forward'
+                    size={21}
+                    color={colors.textMuted}
+                  />
+                </Pressable>
+              )}
+            />
+          </View>
+        )}
+      </View>
+    </PatientLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#FFFDF8',
-  },
-
-  container: {
-    flex: 1,
-    paddingHorizontal: 22,
-    paddingTop: 18,
-  },
-
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 30,
-  },
-
-  loadingText: {
-    marginTop: 12,
-    color: '#777',
-  },
-
-  title: {
-    fontSize: 25,
-    fontWeight: '800',
-    color: '#222',
-  },
-
-  subtitle: {
-    color: '#777',
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 5,
-    marginBottom: 20,
-  },
-
-  searchBox: {
-    height: 54,
-    flexDirection: 'row',
-    alignItems: 'center',
-
-    backgroundColor: '#fff',
-
-    borderWidth: 1,
-    borderColor: '#E7DDD3',
-    borderRadius: 17,
-
-    paddingHorizontal: 15,
-    marginBottom: 24,
-
-    shadowColor: '#000',
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    shadowOffset: {
-      width: 0,
-      height: 3,
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: 'transparent',
     },
-  },
 
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    height: '100%',
-    fontSize: 14,
-    color: '#333',
-  },
-
-  resultHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-
-    marginBottom: 13,
-  },
-
-  resultTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: '#222',
-  },
-
-  resultCount: {
-    color: '#0087E8',
-    fontWeight: '700',
-    fontSize: 13,
-  },
-
-  listContent: {
-    paddingBottom: 35,
-  },
-
-  doctorCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-
-    backgroundColor: '#fff',
-
-    borderRadius: 21,
-
-    padding: 16,
-    marginBottom: 14,
-
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: {
-      width: 0,
-      height: 4,
+    container: {
+      flex: 1,
+      paddingHorizontal: 0,
+      paddingTop: 0,
     },
-  },
 
-  avatar: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 30,
+    },
 
-    backgroundColor: '#EAF6FF',
+    loadingText: {
+      marginTop: 12,
+      color: colors.textMuted,
+    },
 
-    alignItems: 'center',
-    justifyContent: 'center',
+    title: {
+      fontSize: 25,
+      fontWeight: '800',
+      color: colors.text,
+    },
 
-    marginRight: 14,
-  },
+    subtitle: {
+      color: colors.textMuted,
+      fontSize: 14,
+      lineHeight: 20,
+      marginTop: 5,
+      marginBottom: 20,
+    },
 
-  doctorInfo: {
-    flex: 1,
-  },
+    searchBox: {
+      height: 48,
 
-  doctorName: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#222',
-  },
+      flexDirection: 'row',
+      alignItems: 'center',
 
-  specialty: {
-    color: '#0087E8',
+      backgroundColor: colors.surface,
 
-    fontSize: 14,
-    fontWeight: '700',
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 17,
 
-    marginTop: 4,
-    marginBottom: 7,
-  },
+      paddingHorizontal: 15,
+      marginBottom: 24,
 
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.03,
+      shadowRadius: 8,
 
-  infoText: {
-    color: '#777',
-    fontSize: 12,
-  },
+      shadowOffset: {
+        width: 0,
+        height: 3,
+      },
+    },
 
-  bottomInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    searchInput: {
+      flex: 1,
 
-    marginTop: 7,
-    gap: 14,
-  },
+      marginLeft: 10,
+      height: '100%',
 
-  rating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
+      fontSize: 14,
+      color: colors.text,
+    },
 
-  ratingText: {
-    color: '#555',
-    fontSize: 12,
-    fontWeight: '700',
-  },
+    resultHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
 
-  emptyContainer: {
-    alignItems: 'center',
+      marginBottom: 13,
+    },
 
-    paddingVertical: 70,
-    paddingHorizontal: 20,
-  },
+    resultTitle: {
+      fontSize: 19,
+      fontWeight: '800',
+      color: colors.text,
+    },
 
-  emptyIcon: {
-    width: 78,
-    height: 78,
+    resultCount: {
+      color: colors.primary,
+      fontWeight: '700',
+      fontSize: 13,
+    },
 
-    borderRadius: 39,
+    list: {
+      flex: 1,
+      minHeight: 0,
+    },
 
-    backgroundColor: '#EAF6FF',
+    columnRow: {
+      gap: 12,
+    },
 
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+    twoColumnCard: {
+      flex: 1,
+      maxWidth: '50%',
+    },
 
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '800',
+    listContent: {
+      paddingBottom: 35,
+    },
 
-    color: '#333',
+    doctorCard: {
+      borderWidth: 1,
+      borderColor: colors.border,
 
-    marginTop: 18,
-  },
+      flexDirection: 'row',
+      alignItems: 'center',
 
-  emptyText: {
-    color: '#888',
+      backgroundColor: colors.surface,
+      borderRadius: 16,
 
-    textAlign: 'center',
+      padding: 16,
+      marginBottom: 12,
 
-    lineHeight: 20,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.05,
+      shadowRadius: 10,
 
-    marginTop: 7,
-  },
+      shadowOffset: {
+        width: 0,
+        height: 4,
+      },
+    },
 
-  errorIcon: {
-    width: 82,
-    height: 82,
+    avatar: {
+      width: 54,
+      height: 54,
 
-    borderRadius: 41,
+      borderRadius: 17,
 
-    backgroundColor: '#EEF7FF',
+      backgroundColor: colors.primarySoft,
 
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+      alignItems: 'center',
+      justifyContent: 'center',
 
-  errorTitle: {
-    fontSize: 20,
-    fontWeight: '800',
+      marginRight: 14,
+    },
 
-    color: '#222',
+    doctorInfo: {
+      flex: 1,
+      minWidth: 0,
+    },
 
-    marginTop: 16,
-  },
+    doctorName: {
+      fontSize: 17,
+      fontWeight: '800',
+      color: colors.text,
+    },
 
-  errorText: {
-    color: '#777',
+    specialty: {
+      color: colors.primary,
 
-    marginTop: 7,
+      fontSize: 14,
+      fontWeight: '700',
 
-    textAlign: 'center',
-  },
+      marginTop: 4,
+      marginBottom: 7,
+    },
 
-  retryButton: {
-    marginTop: 22,
+    infoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
 
-    height: 46,
+    infoText: {
+      color: colors.textMuted,
+      fontSize: 13,
+    },
 
-    paddingHorizontal: 25,
+    bottomInfo: {
+      flexDirection: 'row',
+      alignItems: 'center',
 
-    borderRadius: 23,
+      marginTop: 7,
 
-    backgroundColor: '#0087E8',
+      gap: 12,
+      flexWrap: 'wrap',
+    },
 
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    rating: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
 
-    gap: 7,
-  },
+    ratingText: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      fontWeight: '700',
+    },
 
-  retryText: {
-    color: '#fff',
-    fontWeight: '800',
-  },
-});
+    emptyContainer: {
+      alignItems: 'center',
+
+      paddingVertical: 70,
+      paddingHorizontal: 20,
+    },
+
+    emptyIcon: {
+      width: 78,
+      height: 78,
+
+      borderRadius: 39,
+
+      backgroundColor: colors.primarySoft,
+
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    emptyTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.text,
+
+      marginTop: 18,
+    },
+
+    emptyText: {
+      color: colors.textMuted,
+
+      textAlign: 'center',
+      lineHeight: 20,
+
+      marginTop: 7,
+    },
+
+    errorIcon: {
+      width: 82,
+      height: 82,
+
+      borderRadius: 41,
+
+      backgroundColor: colors.primarySoft,
+
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    errorTitle: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: colors.text,
+
+      marginTop: 16,
+    },
+
+    errorText: {
+      color: colors.textMuted,
+
+      marginTop: 7,
+
+      textAlign: 'center',
+    },
+
+    retryButton: {
+      marginTop: 22,
+
+      height: 46,
+      paddingHorizontal: 25,
+
+      borderRadius: 23,
+
+      backgroundColor: '#0756B8',
+
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+
+      gap: 7,
+    },
+
+    retryText: {
+      color: '#FFFFFF',
+      fontWeight: '800',
+    },
+  });

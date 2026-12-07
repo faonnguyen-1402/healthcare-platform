@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useState } from 'react';
+import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 
 import {
   View,
@@ -9,41 +9,101 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useRoute } from '@react-navigation/native';
 
 import { clearAuth, getUser, StoredUser } from '../storage/authStorage';
 
+import { useAppTheme, ThemeColors } from '../theme/ThemeContext';
+
 interface PatientLayoutProps {
   navigation: any;
-
   title: string;
-
   subtitle?: string;
-
   children: ReactNode;
-
   showBack?: boolean;
+  scrollContent?: boolean;
 }
+
+const menu = [
+  {
+    label: 'Overview',
+    icon: 'grid-outline',
+    route: 'Home',
+  },
+  {
+    label: 'Find Doctors',
+    icon: 'people-outline',
+    route: 'Doctors',
+  },
+  {
+    label: 'Appointments',
+    icon: 'calendar-outline',
+    route: 'Appointments',
+  },
+  {
+    label: 'Medical History',
+    icon: 'document-text-outline',
+    route: 'MedicalHistory',
+  },
+  {
+    label: 'Notifications',
+    icon: 'notifications-outline',
+    route: 'Notifications',
+  },
+  {
+    label: 'Profile',
+    icon: 'person-circle-outline',
+    route: 'Profile',
+  },
+];
 
 export default function PatientLayout({
   navigation,
-
   title,
-
   subtitle,
-
   children,
-
   showBack = true,
+  scrollContent = true,
 }: PatientLayoutProps) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
 
   const desktop = width >= 920;
 
+  const compact = height < 710;
+
+  const compactDesktop = width < 1200;
+
+  const route = useRoute();
+
+  const { colors, isDark, toggleTheme } = useAppTheme();
+
+  const styles = useMemo(
+    () => createStyles(colors, desktop, compact),
+    [colors, desktop, compact],
+  );
+
   const [user, setUser] = useState<StoredUser | null>(null);
 
+  const [hoveredMenu, setHoveredMenu] = useState<string | null>(null);
+
   useEffect(() => {
-    getUser().then(setUser);
+    let mounted = true;
+
+    getUser()
+      .then((currentUser) => {
+        if (mounted) {
+          setUser(currentUser);
+        }
+      })
+      .catch((error) => {
+        console.log('GET USER ERROR:', error);
+      });
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const logout = async () => {
@@ -51,12 +111,7 @@ export default function PatientLayout({
 
     navigation.reset({
       index: 0,
-
-      routes: [
-        {
-          name: 'Login',
-        },
-      ],
+      routes: [{ name: 'Login' }],
     });
   };
 
@@ -68,130 +123,298 @@ export default function PatientLayout({
     }
   };
 
-  const menu = [
-    {
-      label: 'Overview',
-
-      icon: 'grid-outline',
-
-      route: 'Home',
-    },
-
-    {
-      label: 'Find Doctors',
-
-      icon: 'people-outline',
-
-      route: 'Doctors',
-    },
-
-    {
-      label: 'Appointments',
-
-      icon: 'calendar-outline',
-
-      route: 'Appointments',
-    },
-
-    {
-      label: 'Medical History',
-
-      icon: 'document-text-outline',
-
-      route: 'MedicalHistory',
-    },
-
-    {
-      label: 'Notifications',
-
-      icon: 'notifications-outline',
-
-      route: 'Notifications',
-    },
-
-    {
-      label: 'Profile',
-
-      icon: 'person-circle-outline',
-
-      route: 'Profile',
-    },
-  ];
+  const isActive = (name: string) =>
+    route.name === name ||
+    (name === 'Doctors' && ['DoctorDetail', 'Booking'].includes(route.name));
 
   return (
     <View style={styles.root}>
+      {/* DESKTOP SIDEBAR */}
+
       {desktop && (
         <View style={styles.sidebar}>
           <View style={styles.brand}>
-            <View style={styles.brandLogo}>
-              <Ionicons name='medical' size={24} color='#fff' />
-            </View>
+            <LinearGradient
+              colors={['#087FDF', '#0756B8']}
+              style={styles.brandLogo}
+            >
+              <Ionicons name='medical' size={25} color='#FFFFFF' />
+            </LinearGradient>
 
-            <View>
+            <View style={styles.brandInfo}>
               <Text style={styles.brandName}>HealthCare</Text>
 
               <Text style={styles.brandSub}>Patient Portal</Text>
             </View>
           </View>
 
-          <View style={styles.menuContainer}>
-            {menu.map((item) => (
-              <Pressable
-                key={item.route}
-                style={styles.menuItem}
-                onPress={() => navigation.navigate(item.route)}
-              >
-                <View style={styles.menuIcon}>
-                  <Ionicons name={item.icon as any} size={21} color='#0087E8' />
-                </View>
+          <Text style={styles.menuHeading}>WORKSPACE</Text>
 
-                <Text style={styles.menuText}>{item.label}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <ScrollView
+            style={styles.menuContainer}
+            contentContainerStyle={styles.menuScrollContent}
+            showsVerticalScrollIndicator={true}
+          >
+            {menu.map((item) => {
+              const active = isActive(item.route);
+
+              return (
+                <Pressable
+                  key={item.route}
+                  accessibilityRole='button'
+                  accessibilityState={{
+                    selected: active,
+                  }}
+                  onHoverIn={() => setHoveredMenu(item.route)}
+                  onHoverOut={() => setHoveredMenu(null)}
+                  onPress={() => navigation.navigate(item.route)}
+                  style={({ pressed }) => [
+                    styles.menuItem,
+
+                    hoveredMenu === item.route && styles.menuHovered,
+
+                    active && styles.menuActive,
+
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  {active && <View style={styles.activeIndicator} />}
+
+                  <View
+                    style={[
+                      styles.menuIcon,
+
+                      active && {
+                        backgroundColor: colors.surface,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={item.icon as any}
+                      size={20}
+                      color={colors.primary}
+                    />
+                  </View>
+
+                  <Text
+                    style={[styles.menuText, active && styles.menuTextActive]}
+                  >
+                    {item.label}
+                  </Text>
+
+                  {active && (
+                    <Ionicons
+                      name='chevron-forward'
+                      size={15}
+                      color={colors.primary}
+                    />
+                  )}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {/* SIDEBAR BOTTOM */}
 
           <View style={styles.sidebarBottom}>
-            <Pressable style={styles.logoutButton} onPress={logout}>
-              <Ionicons name='log-out-outline' size={20} color='#D94C4C' />
+            <View style={styles.appearanceCard}>
+              <View style={styles.appearanceIcon}>
+                <Ionicons
+                  name={isDark ? 'moon-outline' : 'sunny-outline'}
+                  size={20}
+                  color={isDark ? colors.primary : colors.warning}
+                />
+              </View>
+
+              <View style={{ flex: 1 }}>
+                <Text style={styles.appearanceTitle}>Appearance</Text>
+
+                <Text style={styles.appearanceSubtitle}>
+                  {isDark ? 'Dark mode' : 'Light mode'}
+                </Text>
+              </View>
+
+              <Pressable
+                accessibilityRole='switch'
+                accessibilityLabel='Dark mode'
+                accessibilityState={{
+                  checked: isDark,
+                }}
+                onPress={toggleTheme}
+                hitSlop={8}
+                style={[
+                  styles.themeSwitch,
+
+                  isDark && {
+                    backgroundColor: '#0875D1',
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.switchThumb,
+
+                    isDark && {
+                      alignSelf: 'flex-end',
+                    },
+                  ]}
+                />
+              </Pressable>
+            </View>
+
+            <Pressable
+              accessibilityRole='button'
+              onPress={logout}
+              style={({ pressed }) => [
+                styles.logoutButton,
+
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons
+                name='log-out-outline'
+                size={22}
+                color={colors.danger}
+              />
 
               <Text style={styles.logoutText}>Sign out</Text>
             </Pressable>
+
+            <Text style={styles.footerText}>HealthCare Patient Portal</Text>
           </View>
         </View>
       )}
 
+      {/* MAIN CONTENT */}
+
       <View style={styles.main}>
+        <LinearGradient
+          pointerEvents='none'
+          colors={[
+            colors.background,
+            colors.backgroundSecondary,
+            colors.background,
+          ]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+
+        {/* TOP BAR */}
+
         <View style={styles.topbar}>
           <View style={styles.titleSection}>
             {showBack && (
-              <Pressable style={styles.backButton} onPress={back}>
-                <Ionicons name='arrow-back' size={22} color='#0087E8' />
+              <Pressable
+                accessibilityRole='button'
+                accessibilityLabel='Go back'
+                onPress={back}
+                style={({ pressed }) => [
+                  styles.backButton,
+
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons name='arrow-back' size={22} color={colors.primary} />
               </Pressable>
             )}
 
-            <View>
+            <View
+              style={{
+                flex: 1,
+                minWidth: 0,
+              }}
+            >
               <Text style={styles.pageTitle}>{title}</Text>
 
-              {subtitle && <Text style={styles.pageSubtitle}>{subtitle}</Text>}
+              {!!subtitle && (
+                <Text style={styles.pageSubtitle}>{subtitle}</Text>
+              )}
             </View>
           </View>
 
-          <View style={styles.userBox}>
-            <View style={styles.userAvatar}>
-              <Text style={styles.avatarText}>
-                {user?.fullName?.charAt(0).toUpperCase() || 'U'}
-              </Text>
-            </View>
+          {/* HEADER ACTIONS */}
+
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={
+                isDark ? 'Switch to light mode' : 'Switch to dark mode'
+              }
+              onPress={toggleTheme}
+              style={({ pressed }) => [
+                styles.headerButton,
+
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons
+                name={isDark ? 'sunny-outline' : 'moon-outline'}
+                size={22}
+                color={isDark ? colors.gold : colors.primary}
+              />
+            </Pressable>
 
             {desktop && (
-              <View>
-                <Text style={styles.userName}>{user?.fullName || 'User'}</Text>
+              <Pressable
+                accessibilityRole='button'
+                accessibilityLabel='Notifications'
+                onPress={() => navigation.navigate('Notifications')}
+                style={({ pressed }) => [
+                  styles.headerButton,
 
-                <Text style={styles.userRole}>Patient</Text>
-              </View>
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons
+                  name='notifications-outline'
+                  size={22}
+                  color={colors.textSecondary}
+                />
+              </Pressable>
             )}
+
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel='Open profile'
+              onPress={() => navigation.navigate('Profile')}
+              style={({ pressed }) => [
+                styles.userBox,
+
+                pressed && styles.pressed,
+              ]}
+            >
+              <LinearGradient
+                colors={['#087FDF', '#0756B8']}
+                style={styles.userAvatar}
+              >
+                <Text style={styles.avatarText}>
+                  {user?.fullName?.charAt(0).toUpperCase() || 'U'}
+                </Text>
+              </LinearGradient>
+
+              {desktop && !compactDesktop && (
+                <View style={{ maxWidth: 155 }}>
+                  <Text style={styles.userName} numberOfLines={1}>
+                    {user?.fullName || 'User'}
+                  </Text>
+
+                  <Text style={styles.userRole}>Patient</Text>
+                </View>
+              )}
+
+              {desktop && !compactDesktop && (
+                <Ionicons
+                  name='chevron-down'
+                  size={15}
+                  color={colors.textMuted}
+                />
+              )}
+            </Pressable>
           </View>
         </View>
+
+        {/* MOBILE NAVIGATION */}
 
         {!desktop && (
           <ScrollView
@@ -200,334 +423,473 @@ export default function PatientLayout({
             style={styles.mobileMenu}
             contentContainerStyle={styles.mobileMenuContent}
           >
-            {menu.map((item) => (
-              <Pressable
-                key={item.route}
-                style={styles.mobileMenuItem}
-                onPress={() => navigation.navigate(item.route)}
-              >
-                <Ionicons name={item.icon as any} size={18} color='#0087E8' />
+            {menu.map((item) => {
+              const active = isActive(item.route);
 
-                <Text style={styles.mobileMenuText}>{item.label}</Text>
-              </Pressable>
-            ))}
+              return (
+                <Pressable
+                  key={item.route}
+                  accessibilityRole='button'
+                  accessibilityState={{
+                    selected: active,
+                  }}
+                  onPress={() => navigation.navigate(item.route)}
+                  style={({ pressed }) => [
+                    styles.mobileMenuItem,
+
+                    active && styles.mobileMenuItemActive,
+
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Ionicons
+                    name={item.icon as any}
+                    size={20}
+                    color={colors.primary}
+                  />
+
+                  <Text
+                    style={[
+                      styles.mobileMenuText,
+
+                      active && styles.menuTextActive,
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+
+            <Pressable
+              accessibilityRole='button'
+              onPress={logout}
+              style={[
+                styles.mobileMenuItem,
+
+                {
+                  backgroundColor: colors.dangerSoft,
+                },
+              ]}
+            >
+              <Ionicons
+                name='log-out-outline'
+                size={20}
+                color={colors.danger}
+              />
+
+              <Text
+                style={[
+                  styles.mobileMenuText,
+
+                  {
+                    color: colors.danger,
+                  },
+                ]}
+              >
+                Sign out
+              </Text>
+            </Pressable>
           </ScrollView>
         )}
 
-        <ScrollView
-          style={styles.contentScroll}
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.contentInner}>{children}</View>
-        </ScrollView>
+        {/* PAGE CONTENT */}
+
+        {scrollContent ? (
+          <ScrollView
+            style={styles.contentScroll}
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={true}
+            keyboardShouldPersistTaps='handled'
+          >
+            <View style={styles.contentInner}>{children}</View>
+          </ScrollView>
+        ) : (
+          <View style={[styles.contentScroll, styles.fixedContent]}>
+            <View
+              style={[
+                styles.contentInner,
+
+                {
+                  flex: 1,
+                  minHeight: 0,
+                },
+              ]}
+            >
+              {children}
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-
-    flexDirection: 'row',
-
-    backgroundColor: '#F5F8FB',
-  },
-
-  sidebar: {
-    width: 275,
-
-    backgroundColor: '#FFFFFF',
-
-    borderRightWidth: 1,
-
-    borderRightColor: '#E8EDF2',
-
-    paddingHorizontal: 18,
-
-    paddingTop: 28,
-
-    paddingBottom: 20,
-  },
-
-  brand: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    paddingHorizontal: 8,
-
-    marginBottom: 38,
-  },
-
-  brandLogo: {
-    width: 48,
-
-    height: 48,
-
-    borderRadius: 15,
-
-    backgroundColor: '#0087E8',
-
-    alignItems: 'center',
-
-    justifyContent: 'center',
-
-    marginRight: 12,
-  },
-
-  brandName: {
-    fontSize: 19,
-
-    fontWeight: '800',
-
-    color: '#18212B',
-  },
-
-  brandSub: {
-    fontSize: 12,
-
-    color: '#8B96A0',
-
-    marginTop: 2,
-  },
-
-  menuContainer: {
-    flex: 1,
-  },
-
-  menuItem: {
-    height: 56,
-
-    borderRadius: 16,
-
-    paddingHorizontal: 11,
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    marginBottom: 8,
-  },
-
-  menuIcon: {
-    width: 39,
-
-    height: 39,
-
-    borderRadius: 12,
-
-    backgroundColor: '#EEF7FF',
-
-    alignItems: 'center',
-
-    justifyContent: 'center',
-
-    marginRight: 11,
-  },
-
-  menuText: {
-    color: '#46515C',
-
-    fontWeight: '700',
-
-    fontSize: 14,
-  },
-
-  sidebarBottom: {
-    borderTopWidth: 1,
-
-    borderTopColor: '#EEF1F3',
-
-    paddingTop: 15,
-  },
-
-  logoutButton: {
-    height: 48,
-
-    borderRadius: 14,
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    paddingHorizontal: 13,
-
-    gap: 9,
-  },
-
-  logoutText: {
-    color: '#D94C4C',
-
-    fontSize: 14,
-
-    fontWeight: '700',
-  },
-
-  main: {
-    flex: 1,
-  },
-
-  topbar: {
-    minHeight: 86,
-
-    backgroundColor: '#FFFFFF',
-
-    borderBottomWidth: 1,
-
-    borderBottomColor: '#E8EDF2',
-
-    flexDirection: 'row',
-
-    justifyContent: 'space-between',
-
-    alignItems: 'center',
-
-    paddingHorizontal: 28,
-
-    paddingVertical: 13,
-  },
-
-  titleSection: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-  },
-
-  backButton: {
-    width: 44,
-
-    height: 44,
-
-    borderRadius: 14,
-
-    backgroundColor: '#EEF7FF',
-
-    alignItems: 'center',
-
-    justifyContent: 'center',
-
-    marginRight: 13,
-  },
-
-  pageTitle: {
-    fontSize: 23,
-
-    fontWeight: '800',
-
-    color: '#19232E',
-  },
-
-  pageSubtitle: {
-    color: '#8A96A1',
-
-    fontSize: 13,
-
-    marginTop: 3,
-  },
-
-  userBox: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    gap: 10,
-  },
-
-  userAvatar: {
-    width: 45,
-
-    height: 45,
-
-    borderRadius: 14,
-
-    backgroundColor: '#0087E8',
-
-    alignItems: 'center',
-
-    justifyContent: 'center',
-  },
-
-  avatarText: {
-    color: '#fff',
-
-    fontWeight: '800',
-
-    fontSize: 17,
-  },
-
-  userName: {
-    color: '#26323E',
-
-    fontWeight: '800',
-
-    fontSize: 14,
-  },
-
-  userRole: {
-    color: '#98A2AC',
-
-    fontSize: 11,
-
-    marginTop: 2,
-  },
-
-  mobileMenu: {
-    maxHeight: 66,
-
-    backgroundColor: '#FFFFFF',
-
-    borderBottomWidth: 1,
-
-    borderBottomColor: '#E8EDF2',
-  },
-
-  mobileMenuContent: {
-    paddingHorizontal: 13,
-
-    paddingVertical: 9,
-
-    gap: 8,
-  },
-
-  mobileMenuItem: {
-    height: 43,
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    paddingHorizontal: 13,
-
-    borderRadius: 13,
-
-    backgroundColor: '#F3F8FC',
-
-    gap: 7,
-  },
-
-  mobileMenuText: {
-    fontSize: 12,
-
-    color: '#4A5966',
-
-    fontWeight: '700',
-  },
-
-  contentScroll: {
-    flex: 1,
-  },
-
-  content: {
-    padding: 28,
-  },
-
-  contentInner: {
-    width: '100%',
-
-    maxWidth: 1200,
-
-    alignSelf: 'center',
-  },
-});
+const createStyles = (
+  colors: ThemeColors,
+  desktop: boolean,
+  compact: boolean,
+) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+      flexDirection: 'row',
+      backgroundColor: colors.background,
+    },
+
+    sidebar: {
+      width: 245,
+      backgroundColor: colors.sidebar,
+      borderRightWidth: 1,
+      borderRightColor: colors.border,
+      paddingHorizontal: 13,
+      paddingTop: compact ? 14 : 22,
+      paddingBottom: 12,
+    },
+
+    brand: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 7,
+      marginBottom: compact ? 17 : 25,
+      gap: 11,
+    },
+
+    brandLogo: {
+      width: 46,
+      height: 46,
+      borderRadius: 15,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    brandInfo: {
+      flex: 1,
+      minWidth: 0,
+    },
+
+    brandName: {
+      fontSize: 21,
+      fontWeight: '800',
+      letterSpacing: -0.5,
+      color: colors.text,
+    },
+
+    brandSub: {
+      fontSize: 12,
+      color: colors.textMuted,
+      marginTop: 3,
+    },
+
+    menuHeading: {
+      color: colors.textMuted,
+      fontSize: 11,
+      fontWeight: '800',
+      letterSpacing: 1.5,
+      marginLeft: 11,
+      marginBottom: compact ? 6 : 10,
+    },
+
+    menuContainer: {
+      flex: 1,
+      minHeight: 0,
+    },
+
+    menuScrollContent: {
+      paddingBottom: 6,
+    },
+
+    menuItem: {
+      minHeight: 48,
+      borderRadius: 12,
+      paddingHorizontal: 10,
+      paddingVertical: compact ? 4 : 5,
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: compact ? 3 : 5,
+      borderWidth: 1,
+      borderColor: 'transparent',
+      overflow: 'hidden',
+    },
+
+    menuHovered: {
+      backgroundColor: colors.surfaceHover,
+    },
+
+    menuActive: {
+      backgroundColor: colors.primarySoft,
+      borderColor: colors.border,
+    },
+
+    activeIndicator: {
+      position: 'absolute',
+      left: 0,
+      top: 9,
+      bottom: 9,
+      width: 3,
+      borderRadius: 3,
+      backgroundColor: colors.primary,
+    },
+
+    menuIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.surfaceSecondary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 10,
+    },
+
+    menuText: {
+      flex: 1,
+      color: colors.textSecondary,
+      fontWeight: '600',
+      fontSize: 14,
+    },
+
+    menuTextActive: {
+      color: colors.primary,
+      fontWeight: '700',
+    },
+
+    sidebarBottom: {
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingTop: 9,
+    },
+
+    appearanceCard: {
+      minHeight: 54,
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surfaceSecondary,
+      padding: 8,
+      borderRadius: 13,
+      gap: 8,
+      marginBottom: 8,
+    },
+
+    appearanceIcon: {
+      width: 33,
+      height: 33,
+      borderRadius: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surface,
+    },
+
+    appearanceTitle: {
+      color: colors.text,
+      fontWeight: '700',
+      fontSize: 13,
+    },
+
+    appearanceSubtitle: {
+      color: colors.textMuted,
+      fontSize: 11,
+      marginTop: 3,
+    },
+
+    themeSwitch: {
+      width: 40,
+      height: 24,
+      padding: 3,
+      borderRadius: 20,
+      backgroundColor: '#94A3B8',
+      justifyContent: 'center',
+    },
+
+    switchThumb: {
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      backgroundColor: '#FFFFFF',
+      alignSelf: 'flex-start',
+    },
+
+    logoutButton: {
+      minHeight: 44,
+      borderRadius: 12,
+      backgroundColor: colors.dangerSoft,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+      gap: 10,
+    },
+
+    logoutText: {
+      color: colors.danger,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+
+    footerText: {
+      color: colors.textMuted,
+      fontSize: 10,
+      textAlign: 'center',
+      marginTop: 10,
+    },
+
+    main: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 0,
+    },
+
+    topbar: {
+      minHeight: 76,
+      backgroundColor: colors.header,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: desktop ? 24 : 12,
+      paddingVertical: 10,
+      gap: desktop ? 16 : 8,
+    },
+
+    titleSection: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+
+    backButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 13,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: desktop ? 12 : 8,
+    },
+
+    pageTitle: {
+      fontSize: desktop ? 26 : 21,
+      fontWeight: '800',
+      letterSpacing: -0.5,
+      color: colors.text,
+    },
+
+    pageSubtitle: {
+      color: colors.textMuted,
+      fontSize: desktop ? 14 : 12,
+      lineHeight: 19,
+      marginTop: 4,
+    },
+
+    headerActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: desktop ? 10 : 6,
+    },
+
+    headerButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 13,
+      backgroundColor: colors.surfaceSecondary,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    userBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+    },
+
+    userAvatar: {
+      width: 44,
+      height: 44,
+      borderRadius: 13,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    avatarText: {
+      color: '#FFFFFF',
+      fontWeight: '800',
+      fontSize: 18,
+    },
+
+    userName: {
+      color: colors.text,
+      fontWeight: '700',
+      fontSize: 14,
+    },
+
+    userRole: {
+      color: colors.textMuted,
+      fontSize: 12,
+      marginTop: 3,
+    },
+
+    mobileMenu: {
+      flexGrow: 0,
+      maxHeight: 66,
+      backgroundColor: colors.header,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+
+    mobileMenuContent: {
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+      alignItems: 'center',
+      gap: 8,
+    },
+
+    mobileMenuItem: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 13,
+      borderRadius: 12,
+      backgroundColor: colors.surfaceSecondary,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: 7,
+    },
+
+    mobileMenuItemActive: {
+      backgroundColor: colors.primarySoft,
+      borderColor: colors.primary,
+    },
+
+    mobileMenuText: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      fontWeight: '600',
+    },
+
+    contentScroll: {
+      flex: 1,
+      minHeight: 0,
+    },
+
+    content: {
+      padding: desktop ? 24 : 14,
+      paddingBottom: 30,
+    },
+
+    fixedContent: {
+      paddingHorizontal: desktop ? 24 : 14,
+      paddingTop: desktop ? 24 : 14,
+    },
+
+    contentInner: {
+      width: '100%',
+      maxWidth: 1440,
+      alignSelf: 'center',
+    },
+
+    pressed: {
+      opacity: 0.75,
+    },
+  });

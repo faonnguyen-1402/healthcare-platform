@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-
 import {
   View,
+  ScrollView,
   Text,
   TextInput,
   StyleSheet,
@@ -10,42 +10,35 @@ import {
   useWindowDimensions,
   ActivityIndicator,
 } from 'react-native';
-
 import { LinearGradient } from 'expo-linear-gradient';
-
 import { Ionicons } from '@expo/vector-icons';
 
 import API from '../services/api';
-
 import { saveToken, saveUser } from '../storage/authStorage';
+import { useAppTheme, ThemeColors } from '../theme/ThemeContext';
 
 export default function LoginScreen({ navigation, route }: any) {
+  const { colors, isDark, toggleTheme } = useAppTheme();
+
+  const styles = React.useMemo(() => createStyles(colors), [colors]);
+
   const { width } = useWindowDimensions();
 
   const [email, setEmail] = useState('patient@gmail.com');
-
   const [password, setPassword] = useState('123456');
-
   const [showPassword, setShowPassword] = useState(false);
-
   const [rememberMe, setRememberMe] = useState(true);
-
   const [loading, setLoading] = useState(false);
 
-  const cardWidth = width >= 1000 ? 430 : width >= 600 ? 440 : '92%';
+  const cardWidth = width >= 600 ? 430 : '100%';
 
-  /*
-   * Nếu vừa đăng ký xong,
-   * RegisterScreen gửi email
-   * trở lại Login.
-   */
+  // Nhận email từ RegisterScreen sau khi đăng ký thành công.
 
   useEffect(() => {
     const registeredEmail = route?.params?.registeredEmail;
 
     if (registeredEmail) {
       setEmail(registeredEmail);
-
       setPassword('');
     }
   }, [route?.params?.registeredEmail]);
@@ -53,7 +46,6 @@ export default function LoginScreen({ navigation, route }: any) {
   const login = async () => {
     if (!email.trim() || !password.trim()) {
       Alert.alert('Thông báo', 'Vui lòng nhập email và mật khẩu.');
-
       return;
     }
 
@@ -62,7 +54,6 @@ export default function LoginScreen({ navigation, route }: any) {
 
       const response = await API.post('/auth/login', {
         email: email.trim().toLowerCase(),
-
         password,
       });
 
@@ -72,32 +63,22 @@ export default function LoginScreen({ navigation, route }: any) {
         throw new Error('Token không tồn tại');
       }
 
-      /*
-       * Patient Portal chỉ cho
-       * tài khoản PATIENT đăng nhập.
-       */
+      // Patient Portal chỉ cho tài khoản PATIENT đăng nhập.
 
       if (user?.role !== 'PATIENT') {
         Alert.alert(
           'Không thể đăng nhập',
           'Tài khoản này không phải tài khoản bệnh nhân.',
         );
-
         return;
       }
 
       await saveToken(access_token);
-
       await saveUser(user);
 
       navigation.reset({
         index: 0,
-
-        routes: [
-          {
-            name: 'Home',
-          },
-        ],
+        routes: [{ name: 'Home' }],
       });
     } catch (error: any) {
       console.log('LOGIN ERROR:', error?.response?.data || error.message);
@@ -128,578 +109,561 @@ export default function LoginScreen({ navigation, route }: any) {
 
   return (
     <LinearGradient
-      colors={['#F7FBFF', '#FFFDF8', '#F9F5EC']}
+      colors={[
+        colors.background,
+        colors.backgroundSecondary,
+        colors.background,
+      ]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
       style={styles.background}
     >
-      <View style={styles.decorCircleOne} />
+      <View pointerEvents='none' style={styles.decorCircleOne} />
 
-      <View style={styles.decorCircleTwo} />
+      <View pointerEvents='none' style={styles.decorCircleTwo} />
 
-      <View
-        style={[
-          styles.card,
-
-          {
-            width: cardWidth as any,
-          },
-        ]}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps='handled'
+        showsVerticalScrollIndicator={false}
       >
-        {/* =========================
-            BRAND
-        ========================= */}
+        <View style={[styles.card, { width: cardWidth as any }]}>
+          {/* BRAND AND THEME */}
 
-        <View style={styles.brandContainer}>
-          <LinearGradient
-            colors={['#0087E8', '#0066CC']}
-            style={styles.logoCircle}
-          >
-            <Ionicons name='medical' size={30} color='#fff' />
-          </LinearGradient>
+          <View style={styles.topRow}>
+            <View style={styles.brandContainer}>
+              <LinearGradient
+                colors={['#0875D1', '#0756B8']}
+                style={styles.logoCircle}
+              >
+                <Ionicons name='medical' size={27} color='#FFFFFF' />
+              </LinearGradient>
 
-          <View>
-            <Text style={styles.brandName}>HealthCare</Text>
+              <View>
+                <Text style={styles.brandName}>HealthCare</Text>
+                <Text style={styles.brandSub}>Appointment Portal</Text>
+              </View>
+            </View>
 
-            <Text style={styles.brandSub}>Appointment Portal</Text>
-          </View>
-        </View>
-
-        {/* =========================
-            WELCOME
-        ========================= */}
-
-        <Text style={styles.welcome}>Welcome back</Text>
-
-        <Text style={styles.subtitle}>
-          Sign in to manage your healthcare appointments.
-        </Text>
-
-        <View style={styles.heroIcon}>
-          <Ionicons name='heart-outline' size={45} color='#0087E8' />
-        </View>
-
-        {/* =========================
-            EMAIL
-        ========================= */}
-
-        <Text style={styles.label}>Email address</Text>
-
-        <View style={styles.inputWrapper}>
-          <Ionicons name='mail-outline' size={20} color='#7C8794' />
-
-          <TextInput
-            value={email}
-            onChangeText={setEmail}
-            placeholder='name@example.com'
-            placeholderTextColor='#9DA6AF'
-            autoCapitalize='none'
-            autoCorrect={false}
-            keyboardType='email-address'
-            style={styles.input}
-          />
-        </View>
-
-        {/* =========================
-            PASSWORD
-        ========================= */}
-
-        <Text style={styles.label}>Password</Text>
-
-        <View style={styles.inputWrapper}>
-          <Ionicons name='lock-closed-outline' size={20} color='#7C8794' />
-
-          <TextInput
-            value={password}
-            onChangeText={setPassword}
-            placeholder='Enter password'
-            placeholderTextColor='#9DA6AF'
-            secureTextEntry={!showPassword}
-            autoCapitalize='none'
-            style={styles.input}
-            onSubmitEditing={login}
-          />
-
-          <Pressable
-            style={styles.eyeButton}
-            onPress={() => setShowPassword(!showPassword)}
-          >
-            <Ionicons
-              name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-              size={21}
-              color='#7C8794'
-            />
-          </Pressable>
-        </View>
-
-        {/* =========================
-            OPTIONS
-        ========================= */}
-
-        <View style={styles.optionsRow}>
-          <Pressable
-            style={styles.rememberRow}
-            onPress={() => setRememberMe(!rememberMe)}
-          >
-            <Ionicons
-              name={rememberMe ? 'checkbox' : 'square-outline'}
-              size={19}
-              color='#0087E8'
-            />
-
-            <Text style={styles.optionText}>Remember me</Text>
-          </Pressable>
-
-          <Pressable onPress={forgotPassword}>
-            <Text style={styles.forgotText}>Forgot password?</Text>
-          </Pressable>
-        </View>
-
-        {/* =========================
-            LOGIN BUTTON
-        ========================= */}
-
-        <Pressable
-          onPress={login}
-          disabled={loading}
-          style={loading ? styles.disabledButton : undefined}
-        >
-          <LinearGradient
-            colors={loading ? ['#D2D5D8', '#C3C7CA'] : ['#F6C85F', '#EFAE35']}
-            style={styles.loginButton}
-          >
-            {loading ? (
-              <>
-                <ActivityIndicator size='small' color='#FFFFFF' />
-
-                <Text style={styles.loginText}>SIGNING IN...</Text>
-              </>
-            ) : (
-              <>
-                <Text style={styles.loginText}>SIGN IN</Text>
-
-                <Ionicons name='arrow-forward' size={19} color='#fff' />
-              </>
-            )}
-          </LinearGradient>
-        </Pressable>
-
-        {/* =========================
-            REGISTER
-        ========================= */}
-
-        <View style={styles.registerRow}>
-          <Text style={styles.registerNormal}>Don't have an account?</Text>
-
-          <Pressable onPress={goToRegister}>
-            <Text style={styles.registerLink}>Create account</Text>
-          </Pressable>
-        </View>
-
-        {/* =========================
-            DEMO ACCOUNT
-        ========================= */}
-
-        <View style={styles.demoBox}>
-          <View style={styles.demoIcon}>
-            <Ionicons
-              name='information-circle-outline'
-              size={19}
-              color='#0087E8'
-            />
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={
+                isDark ? 'Switch to light mode' : 'Switch to dark mode'
+              }
+              onPress={toggleTheme}
+              style={({ pressed }) => [
+                styles.themeButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons
+                name={isDark ? 'sunny-outline' : 'moon-outline'}
+                size={21}
+                color={isDark ? colors.gold : colors.primary}
+              />
+            </Pressable>
           </View>
 
-          <View
-            style={{
-              flex: 1,
-            }}
-          >
-            <Text style={styles.demoTitle}>Demo Patient</Text>
+          {/* WELCOME */}
 
-            <Text style={styles.demoText}>
-              patient@gmail.com
-              {'  •  '}
-              123456
+          <View style={styles.welcomeSection}>
+            <View style={styles.heroIcon}>
+              <Ionicons name='heart-outline' size={34} color={colors.primary} />
+            </View>
+
+            <Text style={styles.welcome}>Welcome back</Text>
+
+            <Text style={styles.subtitle}>
+              Sign in to manage your healthcare appointments.
             </Text>
           </View>
+
+          {/* EMAIL */}
+
+          <Text style={styles.label}>Email address</Text>
+
+          <View style={styles.inputWrapper}>
+            <Ionicons name='mail-outline' size={20} color={colors.textMuted} />
+
+            <TextInput
+              value={email}
+              onChangeText={setEmail}
+              placeholder='name@example.com'
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize='none'
+              autoCorrect={false}
+              keyboardType='email-address'
+              style={styles.input}
+            />
+          </View>
+
+          {/* PASSWORD */}
+
+          <Text style={styles.label}>Password</Text>
+
+          <View style={styles.inputWrapper}>
+            <Ionicons
+              name='lock-closed-outline'
+              size={20}
+              color={colors.textMuted}
+            />
+
+            <TextInput
+              value={password}
+              onChangeText={setPassword}
+              placeholder='Enter password'
+              placeholderTextColor={colors.textMuted}
+              secureTextEntry={!showPassword}
+              autoCapitalize='none'
+              style={styles.input}
+              onSubmitEditing={() => {
+                if (!loading) login();
+              }}
+            />
+
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={
+                showPassword ? 'Hide password' : 'Show password'
+              }
+              style={styles.eyeButton}
+              onPress={() => setShowPassword(!showPassword)}
+            >
+              <Ionicons
+                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                size={21}
+                color={colors.textMuted}
+              />
+            </Pressable>
+          </View>
+
+          {/* LOGIN OPTIONS */}
+
+          <View style={styles.optionsRow}>
+            <Pressable
+              accessibilityRole='checkbox'
+              accessibilityState={{ checked: rememberMe }}
+              style={styles.rememberRow}
+              onPress={() => setRememberMe(!rememberMe)}
+            >
+              <Ionicons
+                name={rememberMe ? 'checkbox' : 'square-outline'}
+                size={19}
+                color={colors.primary}
+              />
+
+              <Text style={styles.optionText}>Remember me</Text>
+            </Pressable>
+
+            <Pressable onPress={forgotPassword}>
+              <Text style={styles.forgotText}>Forgot password?</Text>
+            </Pressable>
+          </View>
+
+          {/* SIGN IN */}
+
+          <Pressable
+            onPress={login}
+            disabled={loading}
+            style={({ pressed }) => [
+              loading && styles.disabledButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <LinearGradient
+              colors={loading ? ['#64748B', '#475569'] : ['#0875D1', '#0756B8']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.loginButton}
+            >
+              {loading ? (
+                <>
+                  <ActivityIndicator size='small' color='#FFFFFF' />
+                  <Text style={styles.loginText}>SIGNING IN...</Text>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.loginText}>SIGN IN</Text>
+                  <Ionicons name='arrow-forward' size={19} color='#FFFFFF' />
+                </>
+              )}
+            </LinearGradient>
+          </Pressable>
+
+          {/* REGISTER LINK */}
+
+          <View style={styles.registerRow}>
+            <Text style={styles.registerNormal}>Don't have an account?</Text>
+
+            <Pressable onPress={goToRegister}>
+              <Text style={styles.registerLink}>Create account</Text>
+            </Pressable>
+          </View>
+
+          {/* DEMO ACCOUNT */}
+
+          <View style={styles.demoBox}>
+            <View style={styles.demoIcon}>
+              <Ionicons
+                name='information-circle-outline'
+                size={20}
+                color={colors.primary}
+              />
+            </View>
+
+            <View style={{ flex: 1 }}>
+              <Text style={styles.demoTitle}>Demo Patient</Text>
+
+              <Text style={styles.demoText}>
+                patient@gmail.com
+                {'  •  '}
+                123456
+              </Text>
+            </View>
+
+            <Pressable
+              accessibilityRole='button'
+              onPress={() => {
+                setEmail('patient@gmail.com');
+                setPassword('123456');
+              }}
+              style={styles.demoUseButton}
+            >
+              <Text style={styles.demoUseText}>Use</Text>
+            </Pressable>
+          </View>
+
+          {/* SECURITY */}
+
+          <View style={styles.securityRow}>
+            <Ionicons
+              name='shield-checkmark-outline'
+              size={17}
+              color={colors.success}
+            />
+
+            <Text style={styles.securityText}>Secure healthcare access</Text>
+          </View>
         </View>
 
-        {/* =========================
-            SECURITY
-        ========================= */}
-
-        <View style={styles.securityRow}>
-          <Ionicons name='shield-checkmark-outline' size={16} color='#18A66A' />
-
-          <Text style={styles.securityText}>Secure healthcare access</Text>
-        </View>
-      </View>
+        <Text style={styles.footerText}>
+          HealthCare — Your health, our priority.
+        </Text>
+      </ScrollView>
     </LinearGradient>
   );
 }
 
-const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-
-    alignItems: 'center',
-
-    justifyContent: 'center',
-
-    padding: 20,
-
-    overflow: 'hidden',
-  },
-
-  decorCircleOne: {
-    position: 'absolute',
-
-    width: 420,
-
-    height: 420,
-
-    borderRadius: 210,
-
-    backgroundColor: 'rgba(0,135,232,0.05)',
-
-    top: -170,
-
-    right: -100,
-  },
-
-  decorCircleTwo: {
-    position: 'absolute',
-
-    width: 360,
-
-    height: 360,
-
-    borderRadius: 180,
-
-    backgroundColor: 'rgba(239,174,53,0.06)',
-
-    bottom: -160,
-
-    left: -100,
-  },
-
-  card: {
-    maxWidth: 460,
-
-    backgroundColor: '#FFFFFF',
-
-    borderRadius: 30,
-
-    paddingHorizontal: 34,
-
-    paddingVertical: 30,
-
-    shadowColor: '#0F2740',
-
-    shadowOpacity: 0.1,
-
-    shadowRadius: 30,
-
-    shadowOffset: {
-      width: 0,
-
-      height: 12,
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    background: {
+      flex: 1,
+      overflow: 'hidden',
     },
 
-    elevation: 8,
-  },
-
-  brandContainer: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    marginBottom: 26,
-  },
-
-  logoCircle: {
-    width: 52,
-
-    height: 52,
-
-    borderRadius: 17,
-
-    alignItems: 'center',
-
-    justifyContent: 'center',
-
-    marginRight: 13,
-  },
-
-  brandName: {
-    fontSize: 19,
-
-    fontWeight: '800',
-
-    color: '#18212A',
-  },
-
-  brandSub: {
-    color: '#7D8994',
-
-    fontSize: 12,
-
-    marginTop: 2,
-  },
-
-  welcome: {
-    fontSize: 31,
-
-    fontWeight: '800',
-
-    color: '#15202B',
-  },
-
-  subtitle: {
-    marginTop: 8,
-
-    color: '#71808E',
-
-    lineHeight: 21,
-
-    fontSize: 14,
-
-    marginBottom: 21,
-  },
-
-  heroIcon: {
-    alignSelf: 'center',
-
-    width: 82,
-
-    height: 82,
-
-    borderRadius: 27,
-
-    backgroundColor: '#ECF7FF',
-
-    alignItems: 'center',
-
-    justifyContent: 'center',
-
-    marginBottom: 23,
-  },
-
-  label: {
-    color: '#36414C',
-
-    fontSize: 13,
-
-    fontWeight: '700',
-
-    marginBottom: 7,
-  },
-
-  inputWrapper: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    height: 54,
-
-    borderWidth: 1,
-
-    borderColor: '#E3E8ED',
-
-    borderRadius: 16,
-
-    paddingHorizontal: 15,
-
-    backgroundColor: '#FBFCFD',
-
-    marginBottom: 17,
-
-    gap: 9,
-  },
-
-  input: {
-    flex: 1,
-
-    height: '100%',
-
-    color: '#27333E',
-
-    fontSize: 14,
-
-    outlineStyle: 'none' as any,
-  },
-
-  eyeButton: {
-    padding: 5,
-  },
-
-  optionsRow: {
-    flexDirection: 'row',
-
-    justifyContent: 'space-between',
-
-    alignItems: 'center',
-
-    marginBottom: 21,
-  },
-
-  rememberRow: {
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    gap: 6,
-  },
-
-  optionText: {
-    color: '#6F7B87',
-
-    fontSize: 12,
-  },
-
-  forgotText: {
-    color: '#0087E8',
-
-    fontSize: 12,
-
-    fontWeight: '700',
-  },
-
-  loginButton: {
-    height: 54,
-
-    borderRadius: 27,
-
-    flexDirection: 'row',
-
-    alignItems: 'center',
-
-    justifyContent: 'center',
-
-    gap: 9,
-
-    shadowColor: '#EFAE35',
-
-    shadowOpacity: 0.22,
-
-    shadowRadius: 10,
-
-    shadowOffset: {
-      width: 0,
-
-      height: 5,
+    scroll: {
+      flex: 1,
+      width: '100%',
     },
-  },
 
-  disabledButton: {
-    opacity: 0.8,
-  },
+    scrollContent: {
+      flexGrow: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 18,
+      paddingVertical: 24,
+    },
 
-  loginText: {
-    color: '#fff',
+    decorCircleOne: {
+      position: 'absolute',
+      width: 440,
+      height: 440,
+      borderRadius: 220,
+      backgroundColor: colors.primarySoft,
+      top: -190,
+      right: -110,
+      opacity: 0.65,
+    },
 
-    fontWeight: '800',
+    decorCircleTwo: {
+      position: 'absolute',
+      width: 380,
+      height: 380,
+      borderRadius: 190,
+      backgroundColor: colors.primarySoft,
+      bottom: -180,
+      left: -110,
+      opacity: 0.5,
+    },
 
-    fontSize: 14,
+    card: {
+      maxWidth: 430,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 24,
+      paddingHorizontal: 26,
+      paddingVertical: 23,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.12,
+      shadowRadius: 25,
+      shadowOffset: { width: 0, height: 10 },
+      elevation: 5,
+    },
 
-    letterSpacing: 0.5,
-  },
+    topRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+      marginBottom: 22,
+    },
 
-  registerRow: {
-    flexDirection: 'row',
+    brandContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+    },
 
-    justifyContent: 'center',
+    logoCircle: {
+      width: 46,
+      height: 46,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 10,
+    },
 
-    flexWrap: 'wrap',
+    brandName: {
+      fontSize: 19,
+      fontWeight: '800',
+      color: colors.text,
+    },
 
-    marginTop: 22,
+    brandSub: {
+      color: colors.textMuted,
+      fontSize: 12,
+      marginTop: 2,
+    },
 
-    gap: 5,
-  },
+    themeButton: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: colors.surfaceSecondary,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  registerNormal: {
-    color: '#7B8792',
+    welcomeSection: {
+      alignItems: 'center',
+      marginBottom: 23,
+    },
 
-    fontSize: 13,
-  },
+    heroIcon: {
+      width: 64,
+      height: 64,
+      borderRadius: 20,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 14,
+    },
 
-  registerLink: {
-    color: '#0087E8',
+    welcome: {
+      fontSize: 27,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.5,
+      textAlign: 'center',
+    },
 
-    fontSize: 13,
+    subtitle: {
+      marginTop: 7,
+      color: colors.textMuted,
+      lineHeight: 21,
+      fontSize: 14,
+      textAlign: 'center',
+    },
 
-    fontWeight: '800',
-  },
+    label: {
+      color: colors.text,
+      fontSize: 14,
+      fontWeight: '700',
+      marginBottom: 7,
+    },
 
-  demoBox: {
-    marginTop: 20,
+    inputWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+      paddingHorizontal: 13,
+      backgroundColor: colors.surfaceSecondary,
+      marginBottom: 15,
+      gap: 9,
+    },
 
-    minHeight: 57,
+    input: {
+      flex: 1,
+      minWidth: 0,
+      height: 46,
+      color: colors.text,
+      fontSize: 14,
+      outlineStyle: 'none' as any,
+    },
 
-    borderRadius: 15,
+    eyeButton: {
+      padding: 5,
+    },
 
-    paddingHorizontal: 13,
+    optionsRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 10,
+      marginBottom: 19,
+    },
 
-    paddingVertical: 10,
+    rememberRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
 
-    backgroundColor: '#F4F9FD',
+    optionText: {
+      color: colors.textMuted,
+      fontSize: 13,
+    },
 
-    flexDirection: 'row',
+    forgotText: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: '700',
+    },
 
-    alignItems: 'center',
+    loginButton: {
+      height: 48,
+      borderRadius: 13,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 9,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.18,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 5 },
+    },
 
-    gap: 9,
-  },
+    disabledButton: {
+      opacity: 0.8,
+    },
 
-  demoIcon: {
-    width: 34,
+    loginText: {
+      color: '#FFFFFF',
+      fontWeight: '800',
+      fontSize: 14,
+      letterSpacing: 0.4,
+    },
 
-    height: 34,
+    registerRow: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      flexWrap: 'wrap',
+      marginTop: 19,
+      gap: 5,
+    },
 
-    borderRadius: 11,
+    registerNormal: {
+      color: colors.textMuted,
+      fontSize: 13,
+    },
 
-    backgroundColor: '#E3F3FF',
+    registerLink: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: '800',
+    },
 
-    alignItems: 'center',
+    demoBox: {
+      marginTop: 18,
+      minHeight: 58,
+      borderRadius: 13,
+      paddingHorizontal: 11,
+      paddingVertical: 10,
+      backgroundColor: colors.surfaceSecondary,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
 
-    justifyContent: 'center',
-  },
+    demoIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  demoTitle: {
-    color: '#35424D',
+    demoTitle: {
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: '800',
+    },
 
-    fontSize: 11,
+    demoText: {
+      color: colors.textMuted,
+      fontSize: 12,
+      marginTop: 3,
+    },
 
-    fontWeight: '800',
-  },
+    demoUseButton: {
+      minHeight: 32,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+    },
 
-  demoText: {
-    color: '#75828D',
+    demoUseText: {
+      color: colors.primary,
+      fontSize: 12,
+      fontWeight: '800',
+    },
 
-    fontSize: 11,
+    securityRow: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginTop: 17,
+      paddingTop: 15,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      gap: 5,
+    },
 
-    marginTop: 2,
-  },
+    securityText: {
+      color: colors.textMuted,
+      fontSize: 12,
+    },
 
-  securityRow: {
-    flexDirection: 'row',
+    footerText: {
+      color: colors.textMuted,
+      fontSize: 12,
+      marginTop: 17,
+      textAlign: 'center',
+    },
 
-    justifyContent: 'center',
-
-    alignItems: 'center',
-
-    marginTop: 18,
-
-    paddingTop: 17,
-
-    borderTopWidth: 1,
-
-    borderTopColor: '#EEF1F3',
-
-    gap: 5,
-  },
-
-  securityText: {
-    color: '#7F8B96',
-
-    fontSize: 11,
-  },
-});
+    pressed: {
+      opacity: 0.75,
+    },
+  });
